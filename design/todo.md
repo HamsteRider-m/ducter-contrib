@@ -4606,7 +4606,9 @@ its scripts never. Each later stage of the RFC waits on its trigger; none change
 
 ## Settings pass 3's leftovers (D826)
 
-- **A Chinese line breaks inside a word where the segmenter splits it.** `keepClauses` (D583) puts its break chances at `Intl.Segmenter` word starts, and that segmenter splits common words character by character (Bun's gives 时/段, 密/钥, 改/动); under keep-all the browser then breaks there: Notifications' lede at 390 (**免打扰的时 / 段里不吵你**) and its preview (**先试改 / 动小的那个**). A general fix (keep a run of up to eight whole when the segmenter gives only single characters, or a small word list for Settings' own words), checked across every pane at 320 and 390. Trigger: the next Settings pass, or a person's report.
+- [x] **A Chinese line breaks inside a word where the segmenter splits it.** Done 2026-12-04 (D-PENDING, "Chinese lines break between words"): both clients break a run only where BudouX and the platform's segmenter agree on a word start, a lone character leaning on its neighbour; the web keeps every zh run whole (keep-all) and its own pass breaks between words in every text on screen; checked over 27 real lines at 320, 390 and 1180 and every zh line in the tables.
+- [ ] **The Mac's replies break between words too** (D-PENDING's Left). A reply is drawn by MyGo's Markdown view, which reads its paragraphs to a screen reader as drawn, so word joiners can't go in (D408), and Core Text breaks it between any two characters. Owed: a MyGo hook that takes the app's break chances for a paragraph (as `Lang` does for Korean) without changing its text. Trigger: a mid-word break seen in a Mac reply, or the hook in MyGo.
+- [ ] **Words both models split** (文件/夹 is held by a short suffix list; 收/得到, 每周/五 are still split). Trigger: one seen on screen; a word list only if they recur.
 - **找设置 ranks two title matches by order, not closeness.** **别的 AI** shows the hand-off before D822's switch, whose title starts with it. Trigger: a second such pair.
 
 ## The first hour on a bare Mac, after D823 (research/264)

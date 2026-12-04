@@ -2,6 +2,8 @@
 // `text-autospace` (iOS WebKit today). At display time only: a U+2005 (four-per-em space) goes
 // into the text nodes on screen, never into what the user typed, what is sent, or what is copied.
 
+import { listenCopy } from "./phrases.ts";
+
 const HAN = "⺀-⿿぀-ヿ㐀-䶿一-鿿豈-﫿";
 const LATIN = "A-Za-z0-9";
 const GAP = " ";
@@ -49,10 +51,6 @@ export function startAutospace(root: Node, force = false) {
       else r.addedNodes.forEach(fix);
     }
   }).observe(root, { subtree: true, childList: true, characterData: true });
-  document.addEventListener("copy", (e) => {
-    const sel = document.getSelection()?.toString() ?? "";
-    if (!sel.includes(GAP) || !e.clipboardData) return;
-    e.clipboardData.setData("text/plain", unspace(sel));
-    e.preventDefault();
-  });
+  // Copying leaves the gap out (one listener with the phrase breaks', phrases.ts).
+  listenCopy();
 }

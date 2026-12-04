@@ -1,0 +1,32 @@
+{
+  "note": "Chinese lines break between words (D-PENDING): real zh lines, each with the words in it that must never break. A line with a key is the web's i18n table's own (zh-breaks.test.ts checks it still is); one without is a reply or a task title. The Mac's views test reads this file too.",
+  "lines": [
+    { "key": "say.notify.quiet", "text": "有事要你定，我就发通知；免打扰的时段里不吵你。", "keep": ["免打扰", "时段", "通知"] },
+    { "key": "notify.pv.ask", "text": "CI 有两种修法，先试改动小的那个？", "keep": ["改动", "修法", "那个"] },
+    { "key": "memtalk.row.line", "text": "每聊完一段，就把摘要存进你的 Nowledge Mem，聊天记录本身不存。有别人说的话、像有密钥的那段，整段留在这儿。", "keep": ["摘要", "聊天", "记录", "本身", "密钥", "整段", "这儿"] },
+    { "key": "af.card.why", "text": "订酒店、买东西时用；付款前都给你过目。", "keep": ["酒店", "东西", "付款", "过目"] },
+    { "key": "af.d.how", "text": "名字、邮箱、电话、座位和餐食我看得到，用来替你选；护照、生日、住址、常旅客号只替你填。第一次填进一个网站前先问你。", "keep": ["座位", "餐食", "常旅客号", "网站", "第一次"] },
+    { "key": "af.key.why", "text": "任务的命令要用的密钥，比如部署密钥。只在要用的那条命令里用，不进对话，也不进记录。", "keep": ["任务", "命令", "密钥", "部署"] },
+    { "key": "notify.app.nokey", "text": "你的 Ducter 还不能给这个 App 发通知：它关掉了通知中转，自己也没有 Apple 推送密钥。", "keep": ["通知", "中转", "推送", "密钥", "关掉"] },
+    { "key": "notify.app.relaydown", "text": "通知中转现在连不上，通知可能晚到。Ducter 会接着试。", "keep": ["中转", "现在", "通知"] },
+    { "key": "notify.denied", "text": "这台手机的通知关着，我没法叫你。去系统设置里给浏览器打开通知。", "keep": ["手机", "系统", "设置", "浏览器", "打开"] },
+    { "key": "mem.health.plugin.why", "text": "接上以后，你自己用它们时也记得你。用的是 Nowledge Mem 自己的命令，只改它们自己的设置；重开一次才用得上。", "keep": ["以后", "它们", "命令", "设置", "重开"] },
+    { "key": "mem.app.what", "text": "Nowledge Mem 是一个免费的记忆工具，跑在你自己的电脑上；你在别处用的 AI 工具也能读写同一份记忆。", "keep": ["免费", "记忆", "工具", "电脑", "别处", "读写"] },
+    { "key": "mem.pinned", "text": "Ducter 这次启动时就关掉了记忆（DUCTER_MEMORY=off），所以这里打不开。不带它重新启动，这个开关就能用。已经记下的都还在 Nowledge Mem 里。", "keep": ["启动", "记忆", "开关", "已经", "重新"] },
+    { "key": "mem.done.why.copy_left", "text": "Nowledge Mem 里多了一条写着新说法的记忆，我没能删掉。到 Nowledge Mem 里留下对的那条，删掉另一条。", "keep": ["说法", "记忆", "写着"] },
+    { "key": "mem.tools.note", "text": "它们干活时记下的是工作笔记，不是关于你的，所以不列在上面；我替你做事时也想得起来。", "keep": ["干活", "工作", "笔记", "关于", "做事"] },
+    { "key": "mem.check.more", "text": "还有些整理建议，比如值得存成技能的做法，在 Nowledge Mem 里看。", "keep": ["整理", "建议", "技能", "做法", "值得"] },
+    { "key": "settings.list.autofill", "text": "登录、付款、填地址时用，锁着存在你的电脑上", "keep": ["地址", "电脑"] },
+    { "key": "settings.list.partner", "text": "名字、想事情和做事的 AI agent、怎么说话", "keep": ["事情", "做事", "说话"] },
+    { "key": "af.uses.none", "text": "还没用过。每次填写、每次付款都会记在这里。", "keep": ["付款", "这里"] },
+    { "key": "af.kept.file", "text": "解锁用的密钥在一个只有 Ducter 能读的文件里。", "keep": ["解锁", "密钥", "只有", "文件"] },
+    { "key": "mem.health.signed_out.line", "text": "你之前跟我说的我这会儿翻不到；点「登录」，把 Nowledge Mem 的连接提示贴进来就好。", "keep": ["之前", "连接", "提示"] },
+    { "key": "mem.rules.note", "text": "这些是 Nowledge Mem 里的规则：连着它的 AI 每次开新对话都会读到，我也是。", "keep": ["规则", "对话", "每次"] },
+    { "key": "home.mem.no_space", "text": "还没给这里留一个只有你能看到的地方", "keep": ["只有", "地方", "看到"] },
+    { "key": "notify.app.private", "text": "内容只在这台手机上解开，通知中转和苹果只看到「Ducter 需要你看一下」", "keep": ["内容", "手机", "中转", "苹果"] },
+    { "text": "我看了一下，这个 PR 的测试都过了，可以合并。要我现在合吗？", "keep": ["测试", "合并", "现在"] },
+    { "text": "我会把上个月的账单和收据都整理成一张表。", "keep": ["账单", "收据", "整理"] },
+    { "text": "Ducter 可以在它自己的文件夹里另装一份新的，给 haswell 上的事用。你自己装的那份不动。", "keep": ["文件夹", "自己"] },
+    { "text": "修好了 hawdb-net 上的 CI，测试全过；顺手把重复的配置文件合并成一个，改动不大。", "keep": ["测试", "重复", "配置", "文件", "合并", "改动"] }
+  ]
+}

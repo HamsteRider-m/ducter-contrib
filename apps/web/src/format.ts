@@ -3,6 +3,7 @@ import type { AgentModels, BridgeReceipt, DeviceHarness, DeviceUpdate, MemPlugin
 import { MEM_CONNECT_TOOLS, undomainedName } from "@ducter/protocol";
 import { compareVersions, isVersion } from "@ducter/protocol/src/version.ts";
 import type { Strings } from "./i18n.ts";
+import { runBreaks } from "./phrases.ts";
 import { words } from "@ducter/protocol/src/lang.ts";
 
 /** D619: how a sent message reads beside its time: 已送达 / Delivered while nobody has opened it,
@@ -143,15 +144,19 @@ export function deviceLabel(L: Strings, d: string | undefined): string {
 
 /**
  * D556, as the Mac's keepClauses: a sentence's Chinese words kept whole where a break reads worst.
- * A run of up to four characters stays together, and in a longer run the last four before a clause's
- * punctuation (or the end): never 「…后天到」 with 「期，」 next. Word joiners (U+2060), which every
- * browser honours; a long run still wraps anywhere else. Latin keeps its last two words together.
+ * D-PENDING: a run of Chinese breaks only between its phrases (phrases.ts: BudouX's model, never
+ * the platform's word segmenter, which split 时段 and 密钥), and only when it is longer than six
+ * characters: a short clause stays whole. Neither end of a run is ever one character alone, and
+ * before a clause's punctuation (or the end) its last four stay together: never 「…后天到」 with
+ * 「期，」 next. Inside a run, word joiners (U+2060) hold every other pair, which every browser
+ * honours under any word-break; a zero-width space marks each phrase break. Latin keeps its last
+ * two words together.
  */
 export function keepClauses(s: string): string {
   const rs = [...keepTokens(keepCounts(keepNames(s)))];
   const han = (c: string | undefined) => !!c && /\p{Script=Han}/u.test(c);
-  const punct = "\uff0c\u3002\uff1b\uff1a\uff1f\uff01\u3001";
   const gluePunct = "\uff0c\u3002\uff1b\uff1a\uff1f\uff01\u3001\uff09\u300d\u300f\u3011\u300b\u3009";
+  const breaks = runBreaks(rs.join(""));
   let out = "";
   for (let i = 0; i < rs.length; ) {
     let j = i;
@@ -164,17 +169,9 @@ export function keepClauses(s: string): string {
       if (!/\s/.test(ch) && i < rs.length && gluePunct.includes(rs[i]!)) out += "\u2060";
       continue;
     }
-    const end = j === rs.length || punct.includes(rs[j]!);
-    const n = j - i;
-    // D583: Settings sets keep-all (D561), so a long run had no break inside it and Chrome's emergency
-    // break fell anywhere: mid-word (\u7535 / \u8bdd) or before the clause's \u300c\u3002\u300d, alone on a line. A run over six
-    // now breaks only between its words (Intl.Segmenter, a zero-width space), and its kept tail starts
-    // at a word: the last word start at or before its last four characters.
-    const starts = n > 6 ? wordStarts(rs.slice(i, j).join("")) : [];
-    const tail = n <= 4 ? 0 : end && n > 6 ? Math.max(0, ...starts.filter((w) => w <= n - 4)) || n - 4 : end ? 0 : n;
-    for (let k = 0; k < n; k++) {
-      if (k > 0 && ((k < tail && starts.includes(k)) || (k === tail && n > 6))) out += "\u200b";
-      out += rs[i + k] + (k < n - 1 && k >= tail ? "\u2060" : "");
+    for (let k = i; k < j; k++) {
+      if (k > i) out += breaks.has(k) ? "\u200b" : "\u2060";
+      out += rs[k];
     }
     // D583: the clause's punctuation stays with its last character.
     if (j < rs.length && gluePunct.includes(rs[j]!)) out += "\u2060";
@@ -199,23 +196,6 @@ export function keepNames(s: string): string {
  *  A digit, its spaces, then a Han character take a no-break space, so the gap stays. */
 function keepCounts(s: string): string {
   return s.replace(/(\d)[ \t\u00a0]+(?=\p{Script=Han})/gu, "$1\u00a0");
-}
-
-/** D583: where Chinese words start in a run of Han characters (code point indexes, never 0), by the
- *  platform's own segmenter; none where it has none. */
-function wordStarts(run: string): number[] {
-  type Seg = new (l: string, o: { granularity: "word" }) => { segment(s: string): Iterable<{ index: number }> };
-  const Segmenter = (Intl as unknown as { Segmenter?: Seg }).Segmenter;
-  if (!Segmenter) return [];
-  const byUnit = new Map<number, number>();
-  let u = 0;
-  [...run].forEach((c, k) => (byUnit.set(u, k), (u += c.length)));
-  const at: number[] = [];
-  for (const seg of new Segmenter("zh", { granularity: "word" }).segment(run)) {
-    const k = byUnit.get(seg.index);
-    if (k) at.push(k);
-  }
-  return at;
 }
 
 /** D561, as the Mac's keepTokens: a short Latin token with a hyphen (GPT-6.2-Sol, gpt-5-codex) never breaks

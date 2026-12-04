@@ -11,6 +11,7 @@ import { forgetGlance, loadGlance, type Glance } from "./glance.ts";
 import { registerWorker } from "./push-client.ts";
 import { deviceFromApp, inApp, tellApp, tellPaper } from "./native.ts";
 import { startAutospace } from "./autospace.ts";
+import { startPhrases } from "./phrases.ts";
 import { listenForCodeCopy } from "./conv-copy.ts";
 import { Avatar, Conversation, OnHand, Places, Sheets, TaskView, Toasts } from "./views.tsx";
 import { LiveView } from "./live.tsx";
@@ -322,6 +323,7 @@ const root = document.getElementById("app")!;
 watchTextSize(); // D452: rows that stack at the largest text sizes
 holdZoom(); // D743: a page zoomed by accident goes back to 1 on a resize or a turn
 startAutospace(document.body); // the CJK-Latin gap where the browser lacks text-autospace (D78)
+startPhrases(document.body); // a Chinese line breaks between words, never inside one (D-PENDING)
 // D254: every code block's own Copy, wherever a message draws one.
 listenForCodeCopy(() => ({ copy: t("reply.copy"), copied: t("conv.copied"), failed: t("conv.copy.failed") }), (s) => A.toast(s));
 

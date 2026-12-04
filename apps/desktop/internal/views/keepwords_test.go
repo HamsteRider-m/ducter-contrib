@@ -14,9 +14,15 @@ func TestKeepWords(t *testing.T) {
 	if strings.Contains(got, "修⁠") {
 		t.Fatalf("a one-character run gained a joiner: %q", got)
 	}
+	// D-PENDING: a long run breaks between its words, never inside one (账单, 整理).
 	long := keepWords("把上个月的账单和收据整理成一张表")
-	if strings.Contains(long, "⁠") {
+	if strings.Count(long, string(wordJoiner)) == len([]rune(unjoin(long)))-1 {
 		t.Fatalf("a long run lost its breaks: %q", long)
+	}
+	for _, w := range []string{"账", "整"} {
+		if i := strings.Index(long, w); i < 0 || !strings.HasPrefix(long[i+len(w):], string(wordJoiner)) {
+			t.Fatalf("broke inside a word after %s: %q", w, long)
+		}
 	}
 	if strings.ReplaceAll(got, "⁠", "") != "修 compaction 测试" {
 		t.Fatalf("text changed: %q", got)
@@ -48,9 +54,9 @@ func TestKeepClauses(t *testing.T) {
 	if !strings.Contains(got, "的"+j+"域"+j+"名"+j+"后"+j+"天"+j+"到"+j+"期，") {
 		t.Fatalf("a short clause not kept whole: %q", got)
 	}
-	// A longer run keeps its breaks but for its last four.
+	// A longer run breaks between its words only (D-PENDING) and keeps its last four.
 	long := keepClauses("我会把上个月的账单和收据都整理成一张表。")
-	if strings.Contains(long, "我"+j+"会") || !strings.Contains(long, "一"+j+"张"+j+"表。") {
+	if !strings.Contains(long, "账"+j+"单") || !strings.Contains(long, "整"+j+"理") || !strings.Contains(long, "一"+j+"张"+j+"表。") || !strings.Contains(long, "的账") {
 		t.Fatalf("a long run: %q", long)
 	}
 	// D561: a short Latin token keeps its hyphens; D564: a text kept twice is kept once.
