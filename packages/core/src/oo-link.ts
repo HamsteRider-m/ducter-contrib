@@ -141,6 +141,8 @@ const TITLES: Record<string, string> = {
   gmail: "Gmail", googlecalendar: "Google Calendar", google_calendar: "Google Calendar", googledrive: "Google Drive", google_drive: "Google Drive",
   github: "GitHub", slack: "Slack", slackbot: "Slack bot", discord: "Discord", discordbot: "Discord bot", notion: "Notion", linear: "Linear",
   outlook: "Outlook", wecom_bot: "WeCom bot", feishu: "Feishu", lark: "Lark", dingtalk: "DingTalk", telegram: "Telegram", jira: "Jira",
+  // D-PENDING: X's service is `twitter` in OpenConnector (`x` in a catalog that says so); its row says X, never the account.
+  twitter: "X", x: "X",
 };
 export const knownService = (s: string) => s in TITLES;
 export const serviceTitle = (s: string) => TITLES[s] ?? s.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());

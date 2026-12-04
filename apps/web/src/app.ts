@@ -721,6 +721,8 @@ class AppState {
   /** D655: Settings › 导入 / Import and Past tasks' offer (imports.tsx keeps its own state). */
   onImportsFrame?: (f: import("@ducter/protocol").ImportsServerFrame) => void;
   onThemesFrame?: (f: import("@ducter/protocol").ThemesServerFrame) => void;
+  /** D-PENDING: Settings › Plugins › Sites (market.tsx keeps its own state). */
+  onSourcePluginsFrame?: (f: import("@ducter/protocol").SourcePluginsServerFrame) => void;
   /** issue #343: a person's own local ACP agents (market.tsx keeps its own state). */
   onAgentsFrame?: (f: import("@ducter/protocol").AgentsServerFrame) => void;
   /** D674: shadow_review_result, handed to the review sheet (shadow-review.tsx sets it). */
@@ -1175,6 +1177,7 @@ class AppState {
     if (f.t === "channels" || f.t === "channel_result") return void this.onChannelFrame?.(f);
     if (f.t === "imports" || f.t === "import_answer") return void this.onImportsFrame?.(f as import("@ducter/protocol").ImportsServerFrame);
     if (f.t === "themes" || f.t === "theme_answer") return void this.onThemesFrame?.(f as import("@ducter/protocol").ThemesServerFrame);
+    if (f.t === "source_plugins" || f.t === "source_plugin_answer") return void this.onSourcePluginsFrame?.(f as import("@ducter/protocol").SourcePluginsServerFrame);
     if (f.t === "agents" || f.t === "agents_found" || f.t === "agent_added") return void this.onAgentsFrame?.(f as import("@ducter/protocol").AgentsServerFrame);
     if (f.t === "sources" || f.t === "source_items_result" || f.t === "source_result" || f.t === "pile_items_result" || f.t === "pile_result" || f.t === "pile_find_result" || f.t === "pile_how_result" || f.t === "group_review_result") return void this.onSourcesFrame?.(f);
     // D238: the person's own phone (handset.tsx relays the home's calls to this phone's app).

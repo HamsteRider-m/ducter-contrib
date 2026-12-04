@@ -215,6 +215,12 @@ function renderReport(r: Bodies["report"], title?: string, told?: string[], undo
     lines.push(
       `  it shows the user: ${mediaWords(r.media)}. ${reportMakesCard(r) ? "They are on the question's card, shown with the question: say what they are in a few words; never describe the path or the file name." : "They appear under your message about this report: say what they are in a few words; never describe the path or the file name."}`,
     );
+  // D-PENDING: its picks (places worth the user's own visit) are drawn under the partner's words; the
+  // partner names them only, never lists them, repeats a draft, or offers to post one.
+  if (r.picks?.length)
+    lines.push(
+      `  it picked ${r.picks.length === 1 ? "one place" : `${r.picks.length} places`} worth the user's own visit (${r.picks.map((p) => `"${clip(p.asked, 60)}"`).join("; ")}). They appear under your message about this report with their links, heat and any draft reply: say in a line how many and what about; never list them, never repeat a draft, never offer to post, reply or vote: the user does that themselves.`,
+    );
   // #309: files it meant to show that could not be attached are a fact. The model words it, and
   // never repeats the task's claim that everything is attached.
   if (r.notShown?.length)

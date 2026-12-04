@@ -29959,3 +29959,72 @@ button.bk-step:hover, button.bk-step:focus-visible { background: var(--row-hover
     animation: none;
   }
 }
+
+/* ---------- D-PENDING: picks, the places a task found worth the person's own visit ----------
+   Under the partner's words, one card like a rich block: a numbered list, each pick its question
+   as the link, why it fits in one line, its facts each their own element, and a draft behind a
+   quiet link with one act, Copy. Never wider than a bubble's column. */
+.picks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  width: min(100%, 560px);
+  box-sizing: border-box;
+  margin: 6px 0 4px;
+  padding: var(--s4);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--base);
+  animation: cal-rise 220ms var(--ease) both;
+}
+.pick-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.pick { display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: var(--s2); padding: var(--s3) 0; }
+.pick + .pick { border-top: 1px solid var(--line-soft); }
+.pick:first-child { padding-top: 0; }
+.pick:last-child { padding-bottom: 0; }
+.pick-n { font-family: var(--head); font-weight: 800; font-size: var(--sm); color: var(--ink-muted); line-height: 1.45; font-variant-numeric: tabular-nums; }
+.pick-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.pick-body > .tlink.pick-asked { align-self: flex-start; max-width: 100%; text-align: start; font-weight: 700; color: var(--ink); line-height: 1.4; overflow-wrap: anywhere; white-space: normal; text-decoration: none; }
+.pick-body > .tlink.pick-asked:hover,
+.pick-body > .tlink.pick-asked:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.pick-body > .tlink.pick-asked .btn-chev { color: var(--ink-soft); margin-inline-start: 2px; vertical-align: -1px; }
+.pick-why { font-size: var(--sm); color: var(--ink-soft); line-height: 1.45; overflow-wrap: anywhere; }
+.pick-facts { font-size: var(--xs); color: var(--ink-muted); }
+.pick-facts > span:first-child { color: var(--ink-soft); font-weight: 600; }
+.pick-draft { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); margin-top: 2px; }
+.pick-draft > .tlink {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--sm);
+  font-weight: 700;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.pick-draft > .tlink:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.pick-draft-text {
+  margin: 0;
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: var(--sm);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  align-self: stretch;
+}
+.pick-paste { color: var(--ink-soft); font-size: var(--xs); }
+.pick-note { margin: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .picks { animation: none; }
+}
+
+/* D-PENDING: a public site's drawn mark in the Sites shelf's rows (the importer rows' tile column). */
+.site-mark { display: block; flex: none; }
+.site-mark text { font-family: var(--head); }

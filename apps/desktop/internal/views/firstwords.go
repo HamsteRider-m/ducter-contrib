@@ -65,9 +65,16 @@ func (a *App) firstWordsHead(c *ui.Context) {
 // shownAI is a message as this app reads it (D825, the hello in the
 // viewer's language): words the home's code wrote carry a rendering per
 // language, and the interface's own is shown; the model's words come back
-// unchanged.
+// unchanged. D-PENDING: a message's picks are drawn under its words, so their
+// plain form (kept in Text for chat apps) is taken off.
 func (a *App) shownAI(m *protocol.AIMsg) *protocol.AIMsg {
-	return m.ShownIn(string(a.L.Locale))
+	s := m.ShownIn(string(a.L.Locale))
+	if s == nil || s.Picks == nil {
+		return s
+	}
+	out := *s
+	out.Text = protocol.WithoutPicksPlain(s.Text, s.Picks)
+	return &out
 }
 
 // helloText is the hello as it reads now (research/264 finding 5): its

@@ -91,7 +91,7 @@ func (a *App) marketInit() {
 			delete(m.installing, id)
 		}
 	}
-	if r := m.removed; r != nil && !a.lookInstalled(r.id) && !a.importerInstalled(r.id) {
+	if r := m.removed; r != nil && r.shelf != "sites" && !a.lookInstalled(r.id) && !a.importerInstalled(r.id) {
 		a.say("plugins-"+r.shelf, a.L.T("plugins.removed", r.name))
 		m.removed = nil
 	}
@@ -210,7 +210,7 @@ func (a *App) pluginsSay() string {
 		return a.L.T("say.plugins.two", wearing, a.L.T("say.plugins.looking"))
 	}
 	looks, importers := a.canInstall()
-	return a.L.T("say.plugins.two", wearing, a.canWords(looks, importers))
+	return a.L.T("say.plugins.two", wearing, a.canWords(looks, importers, a.sitesCanInstall()))
 }
 
 // wornName is the look in use, in this language (Pebble when none is installed).
@@ -242,21 +242,31 @@ func (a *App) canInstall() (looks, importers int) {
 	return looks, importers
 }
 
-// canWords is 还有 1 套外观、2 个导入能装。 from the two counts, each its own phrase.
-func (a *App) canWords(looks, importers int) string {
+// canWords is 还有 1 套外观、2 个导入能装。 from the counts, each its own phrase (D-PENDING:
+// and the sites not installed yet), in the shelves' order.
+func (a *App) canWords(looks, importers, sites int) string {
 	n := func(key string, k int) string {
 		if k == 1 {
 			return a.L.T(key + ".one")
 		}
 		return a.L.T(key, fmt.Sprint(k))
 	}
-	switch {
-	case looks > 0 && importers > 0:
-		return a.L.T("say.plugins.can.two", n("plugins.n.looks", looks), n("plugins.n.importers", importers))
-	case looks > 0:
-		return a.L.T("say.plugins.can.one", n("plugins.n.looks", looks))
-	case importers > 0:
-		return a.L.T("say.plugins.can.one", n("plugins.n.importers", importers))
+	var parts []any
+	for _, p := range []struct {
+		key string
+		k   int
+	}{{"plugins.n.looks", looks}, {"plugins.n.importers", importers}, {"plugins.n.sites", sites}} {
+		if p.k > 0 {
+			parts = append(parts, n(p.key, p.k))
+		}
+	}
+	switch len(parts) {
+	case 3:
+		return a.L.T("say.plugins.can.three", parts...)
+	case 2:
+		return a.L.T("say.plugins.can.two", parts...)
+	case 1:
+		return a.L.T("say.plugins.can.one", parts...)
 	}
 	return a.L.T("say.plugins.can.none")
 }
@@ -314,6 +324,7 @@ func (a *App) plugShelf(c *ui.Context, key, title, note string, cards []plugCard
 // repositories at the foot (D731).
 func (a *App) pluginsPanel(c *ui.Context) {
 	a.marketInit()
+	a.sitesInit()
 	a.themesInit()
 	a.importsInit()
 	t := a.T
@@ -350,6 +361,7 @@ func (a *App) pluginsPanel(c *ui.Context) {
 			a.saidLine(c, "plugins-importers")
 		})
 	}
+	a.sitesShelf(c)
 	a.paperNote(c, a.L.T("plugins.coming.note"))
 	if a.S.Imports != nil {
 		a.importRepositories(c)

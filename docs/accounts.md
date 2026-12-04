@@ -76,7 +76,7 @@ The key is kept only in Ducter's own data folder, and is never shown again.
 Your partner can look at all three for you, for example every morning for threads worth your
 reply. It only reads them. You post and reply yourself; it never does.
 
-- **X: through OOMOL, oo or your own OpenConnector.** Connect X there like any other account.
+- **X: through OOMOL, oo or your own OpenConnector.** Connect X there like any other account; its row says **X**.
   X asks you to bring your own X developer app: create it in the
   [X Developer Console](https://developer.x.com), and when you connect it tick only
   **tweet.read**, **users.read** and **offline.access**, not **tweet.write**. Your own X account
@@ -89,7 +89,8 @@ reply. It only reads them. You post and reply yourself; it never does.
   only reads and what it costs. The same X charges apply.
 - **Hacker News: nothing to set up, no cost.** Your partner searches Hacker News's public search
   for the newest stories and comments, and judges how lively a thread is by its points, comments
-  and age. A Hacker News plugin you can add from **Plugins** is coming soon.
+  and age. Install **Hacker News** under **Settings › Plugins › Sites** and Ducter reads it itself,
+  with nothing for your partner's computer to fetch (see [Sites](plugins.md#sites)).
 - **Reddit: through web search only.** Reddit no longer lets new apps read it, so your partner
   finds Reddit threads with a web search of reddit.com from the last week and gives you each link
   with its title, a snippet and its age; you open the ones you want. It never opens Reddit pages

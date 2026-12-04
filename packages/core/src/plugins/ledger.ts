@@ -16,7 +16,7 @@ export const LEGACY_IMPORT_LEDGER = "import-plugins.json";
 export const INSTALLED_LEDGER_FORMAT = "ducter-plugins-installed/2";
 
 /** A plugin's kind in the ledger. */
-export type InstalledKind = "importer" | "theme" | "agent";
+export type InstalledKind = "importer" | "theme" | "agent" | "source";
 
 /**
  * One installed plugin. The importer's fields (D668/D670) and the theme's share the record; the
@@ -98,7 +98,7 @@ export function readInstalledLedger(dataDir: string): Record<string, InstalledRe
     for (const [id, v] of Object.entries(raw.plugins)) {
       if (!isObj(v) || typeof v.dir !== "string" || typeof v.hash !== "string" || typeof v.version !== "string") continue;
       const r = { ...v } as unknown as InstalledRecord;
-      if (r.pluginKind !== "theme" && r.pluginKind !== "agent") r.pluginKind = "importer";
+      if (r.pluginKind !== "theme" && r.pluginKind !== "agent" && r.pluginKind !== "source") r.pluginKind = "importer";
       out[id] = r;
     }
     return out;

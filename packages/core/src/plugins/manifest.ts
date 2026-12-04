@@ -1,7 +1,7 @@
 // (private research, 2026-11-28) phase 1 (D673): the `ducter-plugin/2` loader. v1 (`ducter-plugin/1`,
 // D668/D670's importer) is read forever and mapped in memory to `kind: importer`; a v2 manifest
-// has one `kind` and only that kind's object. Phase 1 reads `importer` and `theme`; `ui`,
-// `connector` and `source` are reserved and refused with a clear message.
+// has one `kind` and only that kind's object. It reads `importer`, `theme` and (D-PENDING)
+// `source`; `ui` and `connector` are reserved and refused with a clear message.
 //
 // An importer has one manifest (D740, research/257 #2): `ducter-plugin/1`, which the sandbox,
 // the run and the consent read unchanged (D668/D670). A v2 manifest of kind importer is refused at
@@ -18,6 +18,8 @@ import {
   type PluginManifestV2,
   type PluginName,
   type PluginPermissions,
+  type SourceObject,
+  type SourceRead,
 } from "@ducter/protocol/src/plugins.ts";
 import { isVersion } from "@ducter/protocol/src/version.ts";
 import { hostRangeOk, parseManifest as parseManifestV1, type PluginManifest } from "../imports/plugins.ts";
@@ -101,8 +103,67 @@ function permissions(v: unknown): PluginPermissions {
 
 /** Refuses a reserved kind with a clear message (it is owed a later phase, not ignored). */
 function reservedKind(kind: string): ManifestError {
-  const which = { ui: "a page or panel", connector: "an MCP server", source: "a to-do source" }[kind as "ui" | "connector" | "source"];
-  return new ManifestError("reserved_kind", `kind "${kind}" (${which}) is not read yet; only importer and theme plugins install in this version`);
+  const which = { ui: "a page or panel", connector: "an MCP server" }[kind as "ui" | "connector"];
+  return new ManifestError("reserved_kind", `kind "${kind}" (${which}) is not read yet; only importer, theme and source plugins install in this version`);
+}
+
+const SOURCE_KEYS = new Set(["host", "perHour", "reads"]);
+const READ_KEYS = new Set(["id", "description", "path", "params", "list", "fields"]);
+const PARAM_KEYS = new Set(["description", "required", "type"]);
+const HOST_RE = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
+const READ_ID_RE = /^[a-z][a-z0-9_]{0,39}$/;
+const PARAM_RE = /^[A-Za-z][A-Za-z0-9_]{0,39}$/;
+
+/**
+ * D-PENDING: a source's object. One public host, named also in `permissions.network` (so the
+ * consent line and the request can't disagree); each read a path on that host, never a URL of its
+ * own, with only the query parameters it names. No files, no programs: a source runs no code.
+ */
+function sourceObject(o: Record<string, unknown>, p: PluginPermissions): SourceObject {
+  checkUnknown(o, SOURCE_KEYS, "source");
+  const host = str(o.host).toLowerCase();
+  if (!HOST_RE.test(host)) throw new ManifestError("bad_manifest", "source.host is one public host name (no scheme, port or path)");
+  const net = p.network ?? [];
+  if (net.length !== 1 || net[0]!.toLowerCase() !== host) throw new ManifestError("bad_manifest", `permissions.network must name exactly source.host (${host}), and nothing else`);
+  if ((p.files?.read ?? []).length || (p.exec ?? []).length) throw new ManifestError("bad_manifest", "a source may not read files or run programs");
+  let perHour: number | undefined;
+  if (o.perHour !== undefined) {
+    if (typeof o.perHour !== "number" || !Number.isInteger(o.perHour) || o.perHour < 1) throw new ManifestError("bad_manifest", "source.perHour is a whole number");
+    perHour = o.perHour;
+  }
+  if (!Array.isArray(o.reads) || !o.reads.length || o.reads.length > 16) throw new ManifestError("bad_manifest", "source.reads is a list of 1 to 16 reads");
+  const reads: SourceRead[] = [];
+  for (const r of o.reads) {
+    if (!isObj(r)) throw new ManifestError("bad_manifest", "each read is an object");
+    checkUnknown(r, READ_KEYS, "source.reads[]");
+    const id = str(r.id);
+    if (!READ_ID_RE.test(id) || reads.some((x) => x.id === id)) throw new ManifestError("bad_manifest", `read id "${id}" must be unique, lower-case letters, digits and _`);
+    const description = str(r.description);
+    if (!description || description.length > 300) throw new ManifestError("bad_manifest", `read ${id} needs a one-line description`);
+    const path = str(r.path);
+    // A path on the one host only: never a scheme, a host, a user, a "//", a "..", a query or a fragment.
+    if (!path.startsWith("/") || path.startsWith("//") || /[?#@\\]|\.\.|:\/\/|\s/.test(path)) throw new ManifestError("bad_manifest", `read ${id}'s path must be a plain path on ${host}`);
+    const params: SourceRead["params"] = {};
+    const rawParams = r.params === undefined ? {} : r.params;
+    if (!isObj(rawParams)) throw new ManifestError("bad_manifest", `read ${id}'s params is an object`);
+    for (const [k, v] of Object.entries(rawParams)) {
+      if (!PARAM_RE.test(k) || !isObj(v)) throw new ManifestError("bad_manifest", `read ${id} has a bad param "${k}"`);
+      checkUnknown(v, PARAM_KEYS, `param ${k}`);
+      const d = str(v.description);
+      if (!d) throw new ManifestError("bad_manifest", `param ${k} needs a description`);
+      const type = v.type === "number" ? "number" : "string";
+      params[k] = { description: d, ...(v.required === true ? { required: true } : {}), type };
+    }
+    for (const m of path.matchAll(/\{([^}]*)\}/g)) {
+      if (!params[m[1]!]?.required) throw new ManifestError("bad_manifest", `read ${id}'s path takes {${m[1]}}, a required param`);
+    }
+    const list = r.list === undefined ? undefined : str(r.list);
+    if (list !== undefined && !PARAM_RE.test(list)) throw new ManifestError("bad_manifest", `read ${id}'s list names one key`);
+    const fields = r.fields === undefined ? undefined : strings(r.fields, `read ${id}'s fields`, 40, true);
+    if (fields && !list) throw new ManifestError("bad_manifest", `read ${id}'s fields need its list`);
+    reads.push({ id, description, path, params, ...(list ? { list } : {}), ...(fields ? { fields } : {}) });
+  }
+  return { host, ...(perHour ? { perHour } : {}), reads };
 }
 
 /** Checks one `ducter-plugin/2` manifest and returns only the fields Ducter keeps. */
@@ -162,6 +223,12 @@ export function parseManifestV2(raw: unknown): PluginManifestV2 {
     if (!empty(p.files?.read ?? []) || !empty(p.exec ?? []) || !empty(p.network ?? [])) {
       throw new ManifestError("bad_manifest", "a theme may not read files, run programs or go online");
     }
+    return m;
+  }
+
+  if (kind === "source") {
+    if (!isObj(raw.source)) throw new ManifestError("bad_manifest", "a source plugin has a source object");
+    m.source = sourceObject(raw.source, m.permissions);
     return m;
   }
 

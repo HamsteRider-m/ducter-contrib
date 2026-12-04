@@ -4,6 +4,7 @@ import { ASK_NOTE_MAX, ASKS_MAX, MEDIA_LIMITS, TASK_STEP_ACTIONS, type AskReport
 import type { CoreApi } from "@ducter/protocol/src/internal.ts";
 import { letGoPr, prIdentity } from "@ducter/protocol/src/owned.ts";
 import { directTurn } from "./direct.ts";
+import { normalizePicks, pickKey, PICK_LIMITS } from "@ducter/protocol/src/picks.ts";
 import { DEVICE_CODE_MINUTES, deviceFlowIn } from "@ducter/protocol/src/device-signin.ts";
 
 const SUMMARY_MAX = 600;
@@ -84,6 +85,17 @@ export const reportToMainSchema = {
         "Files the user should see with this report, as paths: a screenshot that shows the result, a picture you generated or drew, a file you made for them. They appear in the conversation. Only what shows the outcome or what they asked to see, never everything you read or tried. Paths in your working folder, the evidence folder your brief names, or where your image tool saved a picture. A file outside those is not sent: copy it into the evidence folder and report again.",
       items: { type: "string" },
     },
+    picks: {
+      type: "array",
+      maxItems: PICK_LIMITS.offered,
+      description: "Only when your brief asks you to find places for the user to visit themselves: each a link, what is asked there, why it fits them, fit 3 (strong) to 1, heat, post time (ISO), and an optional short reply they could post (never sent).",
+      items: {
+        type: "object",
+        properties: { url: { type: "string" }, asked: { type: "string" }, why: { type: "string" }, fit: { type: "number" }, points: { type: "number" }, replies: { type: "number" }, at: { type: "string" }, draft: { type: "string" } },
+        required: ["url", "asked", "why", "fit"],
+      },
+    },
+    picks_asked: { type: "number", description: "Only if the brief asks for other than five picks" },
     remember: {
       type: "array",
       maxItems: 3,
@@ -156,7 +168,28 @@ export function unleakReport(args: any): any {
   return out;
 }
 
-export function normalizeReport(taskId: string, raw: any): Bodies["report"] {
+/**
+ * D-PENDING: the threads already picked for this task's routine (every earlier run's report) and by
+ * this task itself, by pickKey: a routine never shows the same thread on two days.
+ */
+export function seenPicks(core: Pick<CoreApi, "log" | "tasks">, taskId: string): Set<string> {
+  const seen = new Set<string>();
+  const add = (id: string) => {
+    for (const e of core.log.read({ stream: `task:${id}`, kinds: ["report"], limit: 200 })) for (const p of (e.body as Bodies["report"]).picks ?? []) seen.add(pickKey(p.url));
+  };
+  add(taskId);
+  const routineId = core.tasks.get(taskId)?.fromRoutine?.routineId;
+  if (!routineId) return seen;
+  const runs = new Set<string>();
+  for (const e of core.log.read({ kinds: ["routine_run"], limit: 5000 })) {
+    const r = e.body as Bodies["routine_run"];
+    if (r.routineId === routineId && r.taskId && r.taskId !== taskId) runs.add(r.taskId);
+  }
+  for (const id of [...runs].slice(-60)) add(id);
+  return seen;
+}
+
+export function normalizeReport(taskId: string, raw: any, o: { seenPicks?: ReadonlySet<string> } = {}): Bodies["report"] {
   const args = unleakReport(raw);
   const state = STATES.includes(args?.state) ? (args.state as Bodies["report"]["state"]) : "progress";
   let summary = String(args?.summary ?? "").trim();
@@ -200,7 +233,9 @@ export function normalizeReport(taskId: string, raw: any): Bodies["report"] {
   const asks: AskReport[] = Array.isArray(args?.asks)
     ? args.asks.slice(0, ASKS_MAX).map((a: any) => ({ state: (STATES as readonly string[]).includes(a?.state) ? a.state : state, ...(a?.note ? { note: cut(String(a.note), ASK_NOTE_MAX) } : {}) }))
     : [];
-  return { taskId, state, summary, questions, evidence, ...(remember.length ? { remember } : {}), ...(asks.length ? { asks } : {}), ...(letGo.length ? { letGo } : {}) };
+  // D-PENDING: picks kept as Ducter keeps them: checked, one per thread, none picked before, ranked, cut.
+  const picks = normalizePicks(args?.picks, { seen: o.seenPicks, asked: args?.picks_asked });
+  return { taskId, state, summary, questions, evidence, ...(remember.length ? { remember } : {}), ...(asks.length ? { asks } : {}), ...(letGo.length ? { letGo } : {}), ...(picks.length ? { picks } : {}) };
 }
 
 /** D206: the paths a report shows, cut to the limit; empty ones dropped. */
@@ -323,7 +358,7 @@ export function registerTaskTools(core: CoreApi, opts: TaskToolOptions = {}): vo
     reportToMainSchema,
     async (args, ctx) => {
       if (!ctx.taskId) throw new Error("report_to_main requires a task token");
-      const body = normalizeReport(ctx.taskId, args);
+      const body = normalizeReport(ctx.taskId, args, { seenPicks: Array.isArray(args?.picks) ? seenPicks(core, ctx.taskId) : undefined });
       // D585: made in a turn the person opened with their own words in the task: they read it there.
       if (directTurn.is(core, ctx.taskId)) body.direct = true;
       const open = core.tasks.get(ctx.taskId)?.pendingDecision;

@@ -193,14 +193,14 @@ export function LinkBtn(p: { kind: "primary" | "secondary" | "text"; size?: "sm"
 
 /** D482: a page named in running words (a source under 怎么知道的): underlined words that wrap
  *  inside their column, never a one-line button past the card's edge; its chevron after them. */
-export function TextLink(p: { href?: string; label: string; class?: string; about?: string; onClick?: () => void }) {
+export function TextLink(p: { href?: string; label: string; class?: string; about?: string; onClick?: () => void; expanded?: boolean }) {
   // D566: about, what a short link acts on ("Open": the file in Nowledge Mem), for its accessible name.
   // D611: onClick makes it a link to somewhere in the app (a row in Settings), not a page elsewhere.
   if (p.onClick)
     return (
-      <button type="button" class={`tlink${p.class ? ` ${p.class}` : ""}`} aria-label={p.about ? spoken(A.L, p.label, p.about) : undefined} onClick={p.onClick}>
+      <button type="button" class={`tlink${p.class ? ` ${p.class}` : ""}`} aria-label={p.about ? spoken(A.L, p.label, p.about) : undefined} aria-expanded={p.expanded} onClick={p.onClick}>
         {p.label}
-        <Chev cls="btn-chev" />
+        <Chev cls="btn-chev" open={p.expanded} />
       </button>
     );
   return (

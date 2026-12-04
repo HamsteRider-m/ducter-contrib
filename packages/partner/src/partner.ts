@@ -87,6 +87,7 @@ import { destructiveChoice } from "../../protocol/src/destructive.ts";
 import { heldWords as writeHeldWords, retryWords, toldLine } from "../../protocol/src/write-told.ts";
 import { refusalTitled, type Refusal } from "../../protocol/src/refusal.ts";
 import { parseRich, RICH_LIMITS, wordsOnly, type RichUi } from "../../protocol/src/rich.ts";
+import { picksView, type PicksView } from "../../protocol/src/picks.ts";
 import { MADE_KINDS, type MadeItem, type MadeKind, type MadeQuery } from "../../protocol/src/made.ts";
 import { PINS_MAX, type PinView } from "../../protocol/src/pins.ts";
 import { APP_ICONS, appLint, appTasks, type AppCard, type AppIcon, type AppMeta } from "../../protocol/src/apps.ts";
@@ -274,6 +275,7 @@ interface TurnState {
   cal?: CalGlance; // D222: the day card calendar do=agenda show put under this turn's next message
   madeMedia?: MediaRef[]; // D383: files and pictures made_find show put under this turn's next message
   madeUi?: RichUi[]; // D383: a table, chart or list made_find show draws again under the next message
+  picks?: PicksView; // D-PENDING: a task's picks, under the partner's first words about its report (once)
   appCard?: AppCard; // D405: the app this turn made or changed: its card goes under the next message
   keepCard?: KeepCard; // D511: the Keep this turn made: its receipt card goes under the next message
   appShelf?: true; // D410: the person asked where their apps are: the shelf's card goes under the next message
@@ -1456,6 +1458,12 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       body.cal = turn.cal;
       turn.cal = undefined;
     }
+    if (!decisionId && turn?.picks) {
+      // D-PENDING: a task's picks ride the first words about its report, their plain form last in the text.
+      body.picks = turn.picks;
+      body.text = [body.text, turn.picks.plain].filter(Boolean).join("\n\n");
+      turn.picks = undefined;
+    }
     if (!decisionId && turn?.dayAfter) {
       // D623: the day after's true facts ride the one message that says them, as links.
       body.dayAfter = turn.dayAfter;
@@ -2620,6 +2628,13 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     turn = { triggers: batch, subject: subjectOf(batch), userTexts, checked: new Set(), replyTo, pending: null, unboundAck: null, opensSeen: 0, opensHandled: 0, lang, quiet, internal, results, recalls: 0, noted: [], early: [] };
     const day = [...batch].reverse().find((e) => e.kind === "day_after");
     if (day) turn.dayAfter = { items: (day.body as Bodies["day_after"]).items };
+    // D-PENDING: the newest report in the turn that picked places for the person: its picks go under
+    // the partner's words about it (the partner says how many and about what, never the list).
+    const picked = [...batch].reverse().find((e) => e.kind === "report" && !!(e.body as Bodies["report"]).picks?.length);
+    if (picked) {
+      const r = picked.body as Bodies["report"];
+      turn.picks = picksView(r.taskId, r.picks!, lang ?? "en", Date.parse(picked.ts) || Date.now());
+    }
     // D640 (#254): a report that becomes a question's card carries its files on that card
     // (decision.media); they are not shown again under the relaying line. Shows from any other
     // report in the turn keep D206: under the partner's first words about them, once.
@@ -2712,6 +2727,11 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
         const ui = (turn.madeUi ?? []).slice(0, RICH_LIMITS.blocks);
         core.log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: ui.map((b) => b.plain).join("\n\n"), ...(turn.madeMedia?.length ? { media: turn.madeMedia } : {}), ...(ui.length ? { ui } : {}), ...(turn.replyTo !== undefined ? { replyTo: turn.replyTo } : {}) } });
         turn.madeMedia = turn.madeUi = undefined;
+      }
+      // D-PENDING: picks with no words after them still show, on their own.
+      if (turn.picks) {
+        core.log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: turn.picks.plain, picks: turn.picks, ...(turn.replyTo !== undefined ? { replyTo: turn.replyTo } : {}) } });
+        turn.picks = undefined;
       }
       // D206: what a task showed with no words after it still shows, on its own (a task's files
       // travel only with this turn; a silent turn would drop them).

@@ -694,6 +694,10 @@ type Store struct {
 	// Themes (D673): Settings › 外观和声音 / Look and sound's installed themes.
 	Themes       *protocol.ThemesFrame
 	ThemeAnswers []protocol.ThemesFrame
+	// SourcePlugins (D-PENDING): Settings › Plugins › Sites; SourcePluginAnswers: install and
+	// removal answers (the view reads and drops them).
+	SourcePlugins       *protocol.SourcePluginsFrame
+	SourcePluginAnswers []protocol.SourcePluginsFrame
 	// AcpAgents and AcpFound (issue #343, D772): each computer's own ACP agents and what was
 	// found on it, by device id ("local" = the home); AgentAdded: the last add's answer.
 	AcpAgents  map[string]*protocol.AcpAgentsFrame
@@ -964,6 +968,14 @@ func (s *Store) Apply(f protocol.ServerFrame) {
 	case "themes":
 		if f.Themes != nil {
 			s.Themes = f.Themes
+		}
+	case "source_plugins":
+		if f.SourcePlugins != nil {
+			s.SourcePlugins = f.SourcePlugins
+		}
+	case "source_plugin_answer":
+		if f.SourcePlugins != nil {
+			s.SourcePluginAnswers = append(s.SourcePluginAnswers, *f.SourcePlugins)
 		}
 	case "theme_answer":
 		if f.Themes != nil {

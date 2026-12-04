@@ -184,6 +184,8 @@ type AIMsg struct {
 	Shelf bool `json:"shelf,omitempty"`
 	// DayAfter (D623): what was set up the day before, each a link under these words.
 	DayAfter *DayAfter `json:"dayAfter,omitempty"`
+	// Picks (D-PENDING): the places a task picked for the person's own visit, under these words.
+	Picks *PicksView `json:"picks,omitempty"`
 	// Settled (D633): the one quiet summary of outside things that just ended.
 	Settled *SettledNote `json:"settled,omitempty"`
 	// CanThink (D824, research/264 finding 5): the partner's line the
@@ -4123,6 +4125,8 @@ type ServerFrame struct {
 	Imports *ImportsFrame `json:"-"`
 	// Themes (D673): themes and theme_answer, decoded on their own.
 	Themes *ThemesFrame `json:"-"`
+	// D-PENDING: Settings › Plugins › Sites (source_plugins, source_plugin_answer).
+	SourcePlugins *SourcePluginsFrame `json:"-"`
 	// Agents (issue #343): a person's own local ACP agents, decoded on its own.
 	Agents *AcpAgentsFrame `json:"-"`
 	// D769: Plugins › Add an ACP agent: what the home found, and an add's answer.
@@ -4455,6 +4459,8 @@ func DecodeServerFrame(data []byte) (ServerFrame, error) {
 		return decodeSources(data, f)
 	case "imports", "import_answer":
 		return decodeImports(data, f)
+	case "source_plugins", "source_plugin_answer":
+		return decodeSourcePlugins(data, f)
 	case "themes", "theme_answer":
 		return decodeThemes(data, f)
 	case "agents":

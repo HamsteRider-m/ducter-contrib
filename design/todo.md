@@ -4619,9 +4619,12 @@ its scripts never. Each later stage of the RFC waits on its trigger; none change
 
 ## Reading X, Reddit and Hacker News (D828, #422, research/265)
 
-- [ ] **A `source` plugin, Hacker News first** (`connectors.md` §18.8): the manifest, the broker's declared HTTP read, its Plugins card on both clients, shots. *Trigger:* a second public source someone asks for, or HN through the brief proving too loose.
+- [x] **A `source` plugin, Hacker News first**: built (D-PENDING).
+- [ ] **A source plugin from a repository** (only the built-in Hacker News today): the index entry, its review, the same row. *Trigger:* a second public site someone asks for (arXiv, GitHub search, Lobsters).
+- [ ] **A live routine run for picks** against a real model and the live Hacker News: does the run fill `picks` (not the summary), does fit track the person's words, does the cross-day dedupe hold. *Trigger:* the author's own daily look, first week.
+- [ ] **A per-run cap on X posts read** stays out (D828 (5)): the budget counts tokens only. *Trigger:* a bill from X the person didn't expect.
 - [ ] **File the upstream issue** for OpenConnector's `twitter.hide_replies` and `pin_list` marked as reads, and its `recent_search` refusing an app-only token. *Trigger:* the author's go (drafted in #422's hand-off).
 - [ ] **A live connect to X's MCP** with `?read_only=true`: read its `initialize` instructions and whether its tools carry `readOnlyHint`; adjust `declaresReadOnly` to its real sentence. *Trigger:* the author's X app exists.
 - [ ] **Codex tasks' web search for Reddit:** its default is a cached index; a routine run on Codex may miss the last days. Decide `web_search = "live"` for unattended runs. *Trigger:* a Reddit look on Codex that finds nothing the same look on Claude Code finds.
-- [ ] **The X row names X** (an OpenConnector row of an unknown service shows only the account). *Trigger:* the next accounts pass.
+- [x] **The X row names X**: built (D-PENDING).
 

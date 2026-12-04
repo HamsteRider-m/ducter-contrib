@@ -1,18 +1,18 @@
 ---
 title: Plugins
-description: Looks and importers other people made, on one shelf. Try a look on the whole window before you keep it; anything that reads asks you first, in plain words.
+description: Looks, importers and public sites, on one shelf. Try a look on the whole window before you keep it; anything that reads asks you first, in plain words.
 order: 2.75
 ---
 
 # Plugins
 
-A plugin adds something to Ducter that someone else made: a **look** (colours and feel), or an
-**importer** that brings your past conversations in from another app. Pages and connectors come
-later. An agent on your computer that speaks ACP is added where your other agents are, on that
+A plugin adds something to Ducter: a **look** (colours and feel), an **importer** that brings
+your past conversations in from another app, or a public **site** your partner can read for you.
+Pages and connectors come later. An agent on your computer that speaks ACP is added where your other agents are, on that
 computer's card: see [ACP agents](devices.md#acp-agents).
 
-Open **Settings › 插件 / Plugins**. At the top Ducter says which look you're using and how many looks
-and importers you can still install.
+Open **Settings › 插件 / Plugins**. At the top Ducter says which look you're using and how many looks,
+importers and sites you can still install.
 
 ## Looks
 
@@ -30,6 +30,25 @@ how many conversations it brought in), and **安装 / Install**, **更新 / Upda
 Installed**. What it brings in shows in Past tasks, read only. The same rows are in **导入 /
 Import**; an app that isn't on this computer says **这台电脑上还没有它 / Not on this computer yet** and
 offers no install.
+
+## Sites
+
+**网站 / Sites** are public places your partner and your routines can read for you, with no account
+and no key. Hacker News is the first. Its row says what it may do, **只读公开的 Hacker News，不登录，
+不发东西。 / Reads public Hacker News only; never signs in or posts.**, and **安装 / Install** puts it
+to work at once; there is nothing else to agree to. After that, ask your partner to look there, or
+give a routine the job (see [Places worth your reply](waiting-and-routines.md#places-worth-your-reply)).
+
+What a site plugin can and can't do:
+
+- it reads only that one site's public pages, the way its own search does, and Ducter makes every
+  request itself; it never signs in, posts, votes or sends a message;
+- the words your partner searches for go to that site, like a search you'd type there yourself;
+- what it reads is kept small, and Ducter keeps its own limit on how often it asks.
+
+To stop, open the row's **⋯** and choose **删掉 / Remove**. X and Reddit are read another way: see
+[Reading X, Reddit and Hacker News](accounts.md#reading-x-reddit-and-hacker-news). More sites are
+coming soon.
 
 A plugin from outside Ducter's official repository says where it comes from: **Ducter 查过 /
 Reviewed** (the official repository lists this exact version), **你加的仓库 / From your

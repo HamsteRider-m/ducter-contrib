@@ -185,6 +185,25 @@ seems wrong (everything vanished at once), Ducter asks **Run it anyway?** before
 Some of this is still coming: a routine that runs on another of your computers, and editing a
 routine by just saying the change.
 
+### Places worth your reply
+
+> Every morning, find the Hacker News, X and Reddit threads about agent memory worth joining.
+
+A routine like this brings back a few places, not everything it read: five at most unless you ask
+for more, the best fit first, then the newest and the liveliest. Under your partner's message each
+one shows what's being asked there (tap it to open the thread), why it fits you, and where it is,
+how many points and replies it has and how old it is. One it already showed you on an earlier day
+doesn't come back.
+
+Some come with **看草稿 / Draft**, a reply you could post. **拷贝草稿 / Copy draft** puts it on your
+clipboard; you paste it there and make it your own. Ducter never posts, replies, votes or sends a
+message for you, and nothing on the card can. In a chat app the same places come as plain lines
+with their links.
+
+With **Hacker News** installed under **Settings › Plugins › Sites**, Ducter reads it itself (see
+[Sites](plugins.md#sites)); X and Reddit are read as in
+[Reading X, Reddit and Hacker News](accounts.md#reading-x-reddit-and-hacker-news).
+
 ## When an AI agent's limit runs out
 
 Claude Code, Codex and the other AI agents have usage limits that reset after a few hours or a
