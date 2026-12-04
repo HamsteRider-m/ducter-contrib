@@ -159,7 +159,7 @@ func (a *App) replyOf(e *store.Entry) *replyTo {
 	case e.User != nil:
 		return &replyTo{seq: e.FirstSeq, from: "you", quote: plainWords(e.User.Text), pics: len(e.User.Media)}
 	case e.AI != nil && (strings.TrimSpace(e.AI.Text) != "" || len(e.AI.Media) > 0):
-		return &replyTo{seq: e.FirstSeq, from: "partner", quote: plainWords(e.AI.Text), pics: len(e.AI.Media)}
+		return &replyTo{seq: e.FirstSeq, from: "partner", quote: plainWords(a.shownAI(e.AI).Text), pics: len(e.AI.Media)}
 	case e.Job != nil && e.Job.Ack != nil:
 		return &replyTo{seq: e.FirstSeq, from: "partner", quote: e.Job.Ack.Text}
 	case e.Decision != nil:

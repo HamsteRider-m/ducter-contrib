@@ -62,6 +62,14 @@ func (a *App) firstWordsHead(c *ui.Context) {
 	})
 }
 
+// shownAI is a message as this app reads it (D-PENDING, the hello in the
+// viewer's language): words the home's code wrote carry a rendering per
+// language, and the interface's own is shown; the model's words come back
+// unchanged.
+func (a *App) shownAI(m *protocol.AIMsg) *protocol.AIMsg {
+	return m.ShownIn(string(a.L.Locale))
+}
+
 // helloText is the hello as it reads now (research/264 finding 5): its
 // blind sentence ("I have nothing to think with yet…") stays in the Log as
 // said; once the home can think (its first screen says so) the hello shows
@@ -77,7 +85,7 @@ func (a *App) helloText(text string, fw *protocol.FirstWords) string {
 // and, with nothing to think with yet, the key card.
 func (a *App) firstWordsAfter(c *ui.Context, e *store.Entry) {
 	t := a.T
-	fw := e.AI.First
+	fw := a.shownAI(e.AI).First
 	looks := a.S.First.Looking()
 	starts := shownFirstStarts(fw, a.S.First)
 	computer := fw.Computer

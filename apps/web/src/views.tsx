@@ -60,6 +60,7 @@ import { ShadowSheet } from "./shadow-review.tsx";
 import { MicButton, ReadingLine, useReadback, voice, VoiceSettings, VoiceStrip } from "./voice.tsx";
 import { TalkPanel, talkIfAny, useTalkFeed } from "./talk.tsx";
 import { FirstAfter, firstOpening, helloText, KeyCard, keyJustAdded } from "./first-words.tsx";
+import { shownAi } from "./shown.ts";
 import { FIRST_RESULT_MS } from "./first-result.ts";
 import { CalFacts, calAsk, calHold, CalSettle, DayCard, TodayRow } from "./calendar.tsx";
 import { AddPictures, DropHint, MediaBlock, Tray, useDropPaste, Viewer } from "./media.tsx";
@@ -1891,10 +1892,11 @@ function EntryBody({ e, chipOwner, livingItems, join, prevUser, nextIsQuestion }
     );
   }
   if (e.ai) {
+    const ai = shownAi(e.ai); // D-PENDING: the home's own words in this interface's language
     const ans = answerOf(e, prevUser);
     const from = A.peerOrigin.get(e.ev.seq);
     return (
-      <div class={`partner${join ? " join" : ""}${e.ai.cal ? " has-cal" : ""}${e.ai.ui?.length ? " has-rich" : ""}${e.ai.first ? " first" : ""}`} data-reply={rk} data-seq={e.firstSeq}>
+      <div class={`partner${join ? " join" : ""}${e.ai.cal ? " has-cal" : ""}${e.ai.ui?.length ? " has-rich" : ""}${ai.first ? " first" : ""}`} data-reply={rk} data-seq={e.firstSeq}>
         {/* D470: where the partner's words came from, one quiet line (its coin, the agent), opening the thread. */}
         {from && (
           <button type="button" class="peer-origin" onClick={() => A.openSettings("peers")}>
@@ -1903,7 +1905,7 @@ function EntryBody({ e, chipOwner, livingItems, join, prevUser, nextIsQuestion }
           </button>
         )}
         {/* D298: the clay partner over its first words, while nothing else was said. */}
-        {e.ai.first && !e.ai.first.look && firstOpening() && (
+        {ai.first && !ai.first.look && firstOpening() && (
           <span class="first-face">
             <Avatar size={128} state="idle" who={A.speakerFor().name} wear={A.shownWear()} />
           </span>
@@ -1912,15 +1914,15 @@ function EntryBody({ e, chipOwner, livingItems, join, prevUser, nextIsQuestion }
             pictures under the words never move it). */}
         {e.ai.ui?.length ? (
           <RichWords e={e} ans={ans} rk={rk} />
-        ) : (e.ai.text || (!e.ai.cal && !e.ai.app && !e.ai.shelf && !e.ai.media?.length)) && (ans ? (
+        ) : (ai.text || (!e.ai.cal && !e.ai.app && !e.ai.shelf && !e.ai.media?.length)) && (ans ? (
           <div class="bubble has-reply">
             <Imprint from="you" quote={ans.quote} seq={ans.seq} />
-            <div dir="auto" ref={mermaidRef} dangerouslySetInnerHTML={{ __html: markdown(e.ai.text, t("reply.copy")) }} />
+            <div dir="auto" ref={mermaidRef} dangerouslySetInnerHTML={{ __html: markdown(ai.text, t("reply.copy")) }} />
             <HoverReply k={rk} />
           </div>
         ) : (
           <div class="bubble">
-            <div class="md" dir="auto" ref={mermaidRef} dangerouslySetInnerHTML={{ __html: markdown(e.ai.first ? helloText(e.ai.text, e.ai.first) : e.ai.text, t("reply.copy")) }} />
+            <div class="md" dir="auto" ref={mermaidRef} dangerouslySetInnerHTML={{ __html: markdown(ai.first ? helloText(ai.text, ai.first) : ai.text, t("reply.copy")) }} />
             <HoverReply k={rk} />
           </div>
         ))}
@@ -1935,7 +1937,7 @@ function EntryBody({ e, chipOwner, livingItems, join, prevUser, nextIsQuestion }
         {/* D511: the Keep this turn made: its receipt card under the words. */}
         {e.ai.keep && <KeepReceipt card={e.ai.keep} />}
         {e.ai.shelf && <ShelfCard />}
-        {e.ai.first && <FirstAfter fw={e.ai.first} />}
+        {ai.first && <FirstAfter fw={ai.first} />}
         <RecallLine seq={e.firstSeq} />
         <MemTalkOffer seq={e.firstSeq} />
         <MemoryListLine seq={e.firstSeq} />

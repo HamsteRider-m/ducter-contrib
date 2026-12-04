@@ -74,7 +74,7 @@ func (a *App) messageOf(r *replyTo) string {
 		case e.User != nil:
 			return e.User.Text
 		case e.AI != nil:
-			return e.AI.Text
+			return a.shownAI(e.AI).Text
 		case e.Job != nil && e.Job.Ack != nil:
 			return e.Job.Ack.Text
 		case e.Decision != nil:

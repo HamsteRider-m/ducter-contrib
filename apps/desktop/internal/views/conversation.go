@@ -804,10 +804,11 @@ func (a *App) entry(c *ui.Context, e *store.Entry) {
 			if len(e.AI.UI) > 0 {
 				a.richWords(c, e, a.rp.next) // D303: its words with the blocks it drew
 			} else if strings.TrimSpace(e.AI.Text) != "" || (e.AI.Cal == nil && e.AI.App == nil && len(e.AI.Media) == 0) {
-				rt := a.rp.next // D254: Reply and Copy on a right click, as the user's bubbles have
-				words := e.AI.Text
-				if e.AI.First != nil {
-					words = a.helloText(words, e.AI.First) // research/264 finding 5
+				rt := a.rp.next       // D254: Reply and Copy on a right click, as the user's bubbles have
+				ai := a.shownAI(e.AI) // D-PENDING: the home's own words in this interface's language
+				words := ai.Text
+				if ai.First != nil {
+					words = a.helloText(words, ai.First) // research/264 finding 5
 				}
 				a.partnerBubble(c, a.takeJoin(), func() {
 					// The view shares its selection with this box (ShareSelection), whose

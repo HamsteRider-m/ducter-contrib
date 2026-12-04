@@ -207,7 +207,7 @@ func (a *App) newestWords() (string, time.Time, *store.Entry) {
 		case e.User != nil:
 			return "", time.Time{}, nil
 		case e.AI != nil && e.AI.DecisionID == "":
-			if w := plainWords(e.AI.Text); w != "" {
+			if w := plainWords(a.shownAI(e.AI).Text); w != "" {
 				return w, store.ParseTime(e.Event.TS), e
 			}
 		}

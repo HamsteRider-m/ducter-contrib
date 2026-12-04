@@ -189,6 +189,10 @@ type AIMsg struct {
 	// CanThink (D824, research/264 finding 5): the partner's line the
 	// first time the home can think; said once, ever.
 	CanThink bool `json:"canThink,omitempty"`
+	// InLang (D-PENDING, the hello in the viewer's language): words the
+	// home's code wrote, rendered in every language with a table; the app
+	// shows its interface's (ShownIn), else Text.
+	InLang map[string]SaidIn `json:"inLang,omitempty"`
 }
 
 // SettledNote is the counts behind one quiet summary (D633).

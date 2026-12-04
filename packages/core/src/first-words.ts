@@ -15,7 +15,7 @@
 import { homedir, tmpdir } from "node:os";
 import { basename, resolve, sep } from "node:path";
 import { HIDDEN } from "@ducter/protocol/src/redact.ts";
-import { fill, words, type FirstStart, type FirstWords, type LangTag, type Words } from "@ducter/protocol";
+import { fill, inTables, words, type FirstStart, type FirstWords, type LangTag, type SaidIn, type Words } from "@ducter/protocol";
 import type { LocalAgent, LocalAgents, SessionSummary } from "./local-agents/index.ts";
 import { space } from "./first-screen.ts";
 
@@ -249,9 +249,22 @@ function offer(p: FirstFolder, i: FirstWordsInput, home: string): FirstStart {
 export interface FirstWordsOut {
   text: string;
   first: FirstWords;
+  /**
+   * D-PENDING: the same words in every language with a table, so each client shows its own (the
+   * hello is said before anyone has written, and two clients on one home may differ). `text` is
+   * the words in the hello's language, as said.
+   */
+  inLang?: Record<LangTag, SaidIn>;
 }
 
+const said = (o: FirstWordsOut): SaidIn => ({ text: o.text, starts: o.first.starts, ...(o.first.blindLine ? { blindLine: o.first.blindLine } : {}) });
+
+/** D298: the first words, in the hello's language and (D-PENDING) in every table's. */
 export function firstWords(i: FirstWordsInput): FirstWordsOut {
+  return { ...firstWordsIn(i), inLang: inTables((lang) => said(firstWordsIn({ ...i, lang }))) };
+}
+
+function firstWordsIn(i: FirstWordsInput): FirstWordsOut {
   const t = words(T, i.lang);
   const home = i.home ?? homedir();
   const offers = i.projects.slice(0, FIRST_OFFERS).map((p) => offer(p, i, home));
@@ -316,11 +329,33 @@ export function forgetFirstWords(body: { text: string; first?: FirstWords }, o: 
 }
 
 /**
+ * D327 with D-PENDING: forgetFirstWords on a whole message, its rendering in each language included,
+ * so no language keeps what the person asked to forget.
+ */
+export function forgetFirstWordsIn(body: { text: string; first?: FirstWords; inLang?: Record<LangTag, SaidIn> }, o: { folder?: string; home?: string } = {}): { text: string; first: FirstWords; inLang?: Record<LangTag, SaidIn> } | undefined {
+  const next = forgetFirstWords(body, o);
+  if (!next || !body.inLang || !body.first) return next;
+  const fw = body.first;
+  const inLang: Record<LangTag, SaidIn> = {};
+  for (const [lang, v] of Object.entries(body.inLang)) {
+    const n = forgetFirstWords({ text: v.text, first: { ...fw, starts: v.starts ?? fw.starts } }, o);
+    inLang[lang] = n ? { ...v, text: n.text, starts: n.first.starts } : v;
+  }
+  return { ...next, inLang };
+}
+
+/**
  * D327: the answer to the person's look tap: what their agents did lately (D298's offers, each with
  * where it was read and when), or, when nothing is there, that nothing was found. No everyday
  * examples (the first words already have them) and no greeting (it is an answer).
  */
-export function lookWords(i: Omit<FirstWordsInput, "name" | "everyday" | "noBrain" | "canLook" | "mem"> & { agents: LocalAgent[] }): FirstWordsOut {
+type LookInput = Omit<FirstWordsInput, "name" | "everyday" | "noBrain" | "canLook" | "mem"> & { agents: LocalAgent[] };
+
+export function lookWords(i: LookInput): FirstWordsOut {
+  return { ...lookWordsIn(i), inLang: inTables((lang) => said(lookWordsIn({ ...i, lang }))) };
+}
+
+function lookWordsIn(i: LookInput): FirstWordsOut {
   const t = words(T, i.lang);
   const home = i.home ?? homedir();
   const offers = i.projects.slice(0, FIRST_OFFERS).map((p) => offer(p, { ...i, name: "", everyday: [] }, home));

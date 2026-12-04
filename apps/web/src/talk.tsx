@@ -19,6 +19,7 @@ import { figArt } from "./partners.tsx";
 import { LinkBtn, Btn } from "./controls.tsx";
 import { haptic } from "./native.ts";
 import { noBrain } from "./partner-story.tsx";
+import { shownAi } from "./shown.ts";
 import type { DecisionState } from "./store.ts";
 import { AppTalkHold, appHasTalk, type HoldEnd, type Recognizer, type Speaker, type TalkHold } from "./voice-engine.ts";
 
@@ -547,11 +548,11 @@ export function useTalkFeed(rows: readonly { firstSeq: number; ai?: { text: stri
     // the same render, so the last row alone would miss the reply).
     for (let i = rows.length - 1; i >= 0 && i >= rows.length - 8; i--) {
       if (rows[i]!.firstSeq <= c.seenSeq()) {
-        for (const r of rows.slice(i + 1)) if (r.ai) c.reply(r.firstSeq, r.ai.text, r.ai.decisionId);
+        for (const r of rows.slice(i + 1)) if (r.ai) c.reply(r.firstSeq, shownAi(r.ai).text, r.ai.decisionId);
         return;
       }
     }
-    for (const r of rows.slice(-8)) if (r.ai) c.reply(r.firstSeq, r.ai.text, r.ai.decisionId);
+    for (const r of rows.slice(-8)) if (r.ai) c.reply(r.firstSeq, shownAi(r.ai).text, r.ai.decisionId);
   }, [last, c?.ui]);
   const open = c?.on ? A.S.openDecisions() : [];
   const ids = open.map((d) => d.decisionId).join(",");

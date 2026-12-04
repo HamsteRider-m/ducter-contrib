@@ -16,6 +16,7 @@ import { CopyButton } from "./copy-button.tsx";
 import { when } from "./format.ts";
 import { COPY_GLYPH, readingWords } from "./markdown.ts";
 import { haptic } from "./native.ts";
+import { shownAi } from "./shown.ts";
 import type { Entry } from "./store.ts";
 import { Menu as DMenu, MenuItem } from "./menu.tsx";
 import { Btn } from "./controls.tsx";
@@ -124,7 +125,7 @@ function quoteOf(text: string, media: MediaRef[] | undefined): { quote: string; 
 /** What replying to this row of the conversation names. */
 export function replyOf(e: Entry): Replying | undefined {
   if (e.user) return { seq: e.firstSeq, from: "you", ...quoteOf(e.user.text, e.user.media) };
-  if (e.ai && (e.ai.text.trim() || e.ai.media?.length)) return { seq: e.firstSeq, from: "partner", ...quoteOf(e.ai.text, e.ai.media) };
+  if (e.ai && (e.ai.text.trim() || e.ai.media?.length)) return { seq: e.firstSeq, from: "partner", ...quoteOf(shownAi(e.ai).text, e.ai.media) };
   if (e.job?.ack) return { seq: e.firstSeq, from: "partner", quote: e.job.ack.text };
   if (e.decision) {
     const d = A.S.decisions.get(e.decision.decisionId);
@@ -196,7 +197,7 @@ interface Menu {
 export function sourceOf(e: Entry | undefined): string | undefined {
   if (!e) return undefined;
   if (e.user) return e.user.text;
-  if (e.ai) return e.ai.text;
+  if (e.ai) return shownAi(e.ai).text;
   if (e.job?.ack) return e.job.ack.text;
   if (e.decision) {
     const d = A.S.decisions.get(e.decision.decisionId);
@@ -523,7 +524,7 @@ export function HoverReply({ k, copy = true }: { k?: string; copy?: boolean }) {
 
 /** D305: a second pebble over the reply's, on a partner's message: 朗读 / Read aloud (or its stop). */
 function HoverRead({ seq }: { seq: number; k: string }) {
-  const text = A.S.channel.find((e) => e.firstSeq === seq)?.ai?.text;
+  const text = shownAi(A.S.channel.find((e) => e.firstSeq === seq)?.ai)?.text;
   if (!text) return null;
   const on = readingNow(seq);
   const label = t(on ? "voice.read.stop" : "voice.read");

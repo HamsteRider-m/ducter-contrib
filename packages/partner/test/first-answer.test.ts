@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { createBrainHold } from "../../core/src/brain-hold.ts";
 import { FakeClock } from "../../core/src/clock.ts";
 import type { Bodies, LogEvent } from "../../protocol/src/index.ts";
+import { shownIn } from "../../protocol/src/said-in.ts";
 import { createPartner } from "../src/index.ts";
 import { said } from "../src/words.ts";
 import { FakeClock as PartnerClock, fakeCore, fakeMemory, fakeRunner, type FakeSession } from "./fakes.ts";
@@ -104,6 +105,10 @@ test("an agent signs in after a blind hello: one canThink line, in the hello's l
   w.hold.seen();
   await settle(w.partner);
   expect(canThinks(w).map((e) => (e.body as Bodies["ai_msg"]).text)).toEqual([said("en", "canThink")]);
+  // D-PENDING: by code, so in every table too: a zh client reads it in zh, an en one in en.
+  const line = canThinks(w)[0]!.body as Bodies["ai_msg"];
+  expect(shownIn(line, "zh").text).toBe(said("zh", "canThink"));
+  expect(shownIn(line, "en-GB").text).toBe(said("en", "canThink"));
   expect(w.ran).toEqual([]); // a line by code: no turn for it
   // Signed out and in again: never said twice.
   w.home[0] = { harness: "claude-code", installed: true, loggedIn: false };
@@ -126,6 +131,8 @@ test("with a kept message, the canThink line says its answer comes first, then t
   const at = out.indexOf(said("zh", "canThinkKept"));
   expect(at).toBeGreaterThan(0);
   expect(out[at + 1]).toContain("周末带爸妈去哪儿吃饭好？");
+  // D-PENDING: an en client on the same home reads the line in en.
+  expect(shownIn(canThinks(w)[0]!.body as Bodies["ai_msg"], "en").text).toBe(said("en", "canThinkKept"));
 });
 
 test("a hello that could already think never hears the canThink line", async () => {

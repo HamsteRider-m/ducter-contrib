@@ -281,7 +281,7 @@ func (a *App) talkFeed(c *ui.Context) {
 		}
 		tk.seen = e.FirstSeq
 		if e.AI != nil && e.AI.DecisionID == "" && strings.TrimSpace(e.AI.Text) != "" {
-			a.talkDispatch(voice.TalkEvent{K: "reply", Text: e.AI.Text, At: a.nowMS()})
+			a.talkDispatch(voice.TalkEvent{K: "reply", Text: a.shownAI(e.AI).Text, At: a.nowMS()})
 		}
 	}
 	open := a.S.OpenDecisions()

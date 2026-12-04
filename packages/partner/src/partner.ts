@@ -61,6 +61,7 @@ import { untrustedOf, type TaskUntrusted, type UntrustedFrom } from "../../proto
 import { answerWakesPartner } from "../../protocol/src/answer-wake.ts";
 import { reportMayWake } from "../../protocol/src/report-wake.ts";
 import { roomFor } from "../../protocol/src/resources.ts";
+import { inTables } from "../../protocol/src/said-in.ts";
 import type { DeviceResources } from "../../protocol/src/index.ts";
 import type { CoreApi, HarnessEvent, HarnessSession, Partner, Runner, SendImage, ToolHandler, WebLookPort, WorkingMemoryView } from "../../protocol/src/internal.ts";
 import { cacheTtlMs, harnessAsksOneHour, resolveWindows, WINDOW_MAX, WINDOW_MIN } from "../../protocol/src/harness-facts.ts";
@@ -2855,8 +2856,10 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     canThinkDone = true;
     if (later.some((e) => (e.body as Bodies["ai_msg"]).canThink)) return;
     const lang = userLang() ?? languageOfTexts([(hello.body as Bodies["ai_msg"]).text]) ?? NO_WORDS_YET;
-    const text = said(lang, deferred.some((e) => e.kind === "user_msg") ? "canThinkKept" : "canThink");
-    core.log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text, canThink: true } });
+    const key = deferred.some((e) => e.kind === "user_msg") ? "canThinkKept" : "canThink";
+    const text = said(lang, key);
+    // D-PENDING: by code, so in every table too: each client shows its own, as with the hello.
+    core.log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text, canThink: true, inLang: inTables((l) => ({ text: said(l, key) })) } });
     codeSaid.push(text);
   };
   const offHold = core.brainHold?.onChange(() => {

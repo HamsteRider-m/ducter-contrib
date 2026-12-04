@@ -26,7 +26,7 @@ import { placeRuleText, type RulesStore } from "./rules.ts";
 import type { Loadout } from "./loadout.ts";
 import type { ConnectionsStore } from "./connections.ts";
 import { firstScreen, partnerScreen, starters, type FirstScreenInput } from "./first-screen.ts";
-import { firstWords, forgetFirstWords, lookWords } from "./first-words.ts";
+import { firstWords, forgetFirstWordsIn, lookWords } from "./first-words.ts";
 import { addKey } from "./api-key.ts";
 import { keyWords, normalizeTag } from "@ducter/protocol";
 import type { FirstFolder } from "./first-words.ts";
@@ -865,7 +865,7 @@ export function createWsHandler(deps: WsDeps) {
     // D329: the person's Nowledge Mem answers here (the last look said so): one line, one start; nothing in it read.
     const mem = !!deps.settings?.get().memory && !!deps.bridgeLink?.memSignedIn();
     const out = firstWords({ name: core.persona.name, lang, now, ...(tz ? { tz } : {}), projects: [], everyday, noBrain: noBrain(), canLook, ...(mem ? { mem } : {}), ...(fw.home ? { home: fw.home } : {}) });
-    log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: out.text, first: out.first } });
+    log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: out.text, first: out.first, ...(out.inLang ? { inLang: out.inLang } : {}) } });
   };
 
   /** The channel's messages that hold what the records said (the first words of D298, the answers to a look). */
@@ -878,7 +878,7 @@ export function createWsHandler(deps: WsDeps) {
   const forgetRecords = (folder?: string) => {
     for (const e of fromRecords()) {
       const b = e.body as Bodies["ai_msg"];
-      const next = forgetFirstWords({ text: b.text, ...(b.first ? { first: b.first } : {}) }, { ...(folder ? { folder } : {}), ...(deps.firstWords?.home ? { home: deps.firstWords.home } : {}) });
+      const next = forgetFirstWordsIn({ text: b.text, ...(b.first ? { first: b.first } : {}), ...(b.inLang ? { inLang: b.inLang } : {}) }, { ...(folder ? { folder } : {}), ...(deps.firstWords?.home ? { home: deps.firstWords.home } : {}) });
       if (next) log.forgetIn?.(e.seq, { ...b, ...next });
     }
     if (!folder) deps.firstWords?.forget?.();
@@ -897,7 +897,7 @@ export function createWsHandler(deps: WsDeps) {
     const agents = fw.has?.() ?? [];
     const computer = fw.computer?.();
     const out = lookWords({ lang, now: new Date(), ...(tz ? { tz } : {}), projects, agents, ...(computer ? { computer } : {}), ...(fw.home ? { home: fw.home } : {}) });
-    log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: out.text, first: out.first } });
+    log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: out.text, first: out.first, ...(out.inLang ? { inLang: out.inLang } : {}) } });
   };
 
   /** Every app's first screen again (the key made it able to think, or looking was turned off). */
