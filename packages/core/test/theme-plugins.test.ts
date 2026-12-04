@@ -50,7 +50,7 @@ test("a v2 theme manifest parses; a reserved kind is refused with a clear messag
   expect(m.kind).toBe("theme");
   expect(m.theme?.file).toBe("theme.json");
 
-  for (const kind of ["ui", "connector", "source"]) {
+  for (const kind of ["ui", "connector"]) {
     expect(() =>
       parseManifestV2({ format: PLUGIN_FORMAT_V2, id: "x-1", kind, version: "0.1.0", name: { en: "X" }, author: { name: "A" }, ducter: "^0.1", permissions: {} }),
     ).toThrow(/reserved|not read yet/i);

@@ -1,6 +1,7 @@
 // The phone's screens: the conversation (default), 任务 / On hand, an opened task, and the
 // sheets (a decision opened from a notification; this phone's settings). Behavior follows the
 // desktop client (apps/desktop/internal/views); copy comes only from i18n.ts.
+import { PicksBlock } from "./picks.tsx";
 import { openPhone, PhoneAskBody } from "./phone-use.tsx";
 import { seeDraft } from "./finds.tsx";
 import { PartnerDraftBody } from "./partner-draft.tsx";
@@ -1914,7 +1915,7 @@ function EntryBody({ e, chipOwner, livingItems, join, prevUser, nextIsQuestion }
             pictures under the words never move it). */}
         {e.ai.ui?.length ? (
           <RichWords e={e} ans={ans} rk={rk} />
-        ) : (ai.text || (!e.ai.cal && !e.ai.app && !e.ai.shelf && !e.ai.media?.length)) && (ans ? (
+        ) : (ai.text || (!e.ai.cal && !e.ai.app && !e.ai.shelf && !e.ai.media?.length && !e.ai.picks)) && (ans ? (
           <div class="bubble has-reply">
             <Imprint from="you" quote={ans.quote} seq={ans.seq} />
             <div dir="auto" ref={mermaidRef} dangerouslySetInnerHTML={{ __html: markdown(ai.text, t("reply.copy")) }} />
@@ -1926,6 +1927,8 @@ function EntryBody({ e, chipOwner, livingItems, join, prevUser, nextIsQuestion }
             <HoverReply k={rk} />
           </div>
         ))}
+        {/* D-PENDING: the places a task picked for the person's own visit, under the words about them. */}
+        {e.ai.picks && <PicksBlock v={e.ai.picks} />}
         {/* D623: the day after the first run: what was set up yesterday, each a link. */}
         {e.ai.dayAfter && <DayAfterBlock d={e.ai.dayAfter} />}
         {/* D222: the day card under the partner's words (or alone in its column). */}

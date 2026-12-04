@@ -1209,27 +1209,61 @@ through Ducter and post by hand. Every look is the platform's official way or no
 - **Hacker News** through Algolia's `search_by_date` (`tags=(story,comment)`, a `created_at_i`
   window), heat from a story's points and comments.
 - How a run is told all this: `SITES_BRIEF` in every routine run's brief (`routines.ts`).
+- **The X row's name:** an OpenConnector `twitter` row is titled **X** (`oo-link.ts`'s `TITLES`),
+  never the account handle alone (D-PENDING).
 
-#### A source plugin (designed, not built; the author's direction for Hacker News)
+#### A source plugin (D-PENDING, built; Hacker News first)
 
-A third plugin kind beside looks and importers, reserved since D673 (`source` in `PluginKind`):
+A third plugin kind beside looks and importers (`source` in `ACTIVE_KINDS`; `ui` and `connector`
+stay reserved):
 
-- **What it is:** a public place Ducter can read for the person, with no account and no key
-  (Hacker News first). It only reads; a source has no write, ever, and nothing it returns is an
-  instruction (untrusted data, D780).
-- **Manifest** (`ducter-plugin/2`, `kind: "source"`): `source: { host, reads: [{ id, url, params,
-  returns }] }`, each read a GET on that one host (for HN: `search_by_date` with `query`, `tags`,
-  `numericFilters`; `items/:id`), and `permissions.network: [host]` turned into the literal consent
-  line **只读公开的 Hacker News，不登录、不发东西 / Reads public Hacker News only; never signs in or
-  posts**. No code runs: Ducter makes the request itself, so there is no sandbox to decide.
-- **What it may reach:** only its host, by GET, with a rate it declares (HN: 10,000 an hour per IP)
-  and a cap Ducter enforces; responses clipped like a connection's (`RESULT_MAX`).
-- **How routines and the partner call it:** as a connection: `connection_search` lists its reads,
-  every one a read with no card; a task gets it when the partner shares it. Its card on the Plugins
-  shelf follows the importer row (D731): its mark, one line of what it reads, 装上 / 停用.
-- **Why not now:** it needs a new path in the broker (a declared HTTP read with no MCP server) and
-  its Plugins card in two clients; HN already works through the brief and OpenConnector's
-  `hackernews`. Owed in `todo.md`.
+- **What it is:** a public place Ducter itself reads for the person, with no account and no key.
+  It only reads; a source has no write, ever, and nothing it returns is an instruction (untrusted
+  data, D780). Hacker News is built in (`packages/core/src/plugins/source.ts`,
+  `HACKERNEWS_MANIFEST`), so it carries Ducter's own trust; a source from a repository is owed.
+- **Manifest** (`ducter-plugin/2`, `kind: "source"`): `source: { host, perHour?, reads: [{ id,
+  description, path, params, list?, fields? }] }`. Each read is a GET on that one host: `path` is a
+  plain path (`/api/v1/search_by_date`, `/api/v1/items/{id}`; no `?`, `#`, `@`, `\`, `..`, `//`,
+  `://` or whitespace), a `{name}` in it is a required param, every other param goes in the query,
+  and a param the read doesn't declare is refused. `list` and `fields` project the answer (HN: the
+  `hits`, each with its title, url, author, points, comments, time and id). `permissions.network`
+  must be exactly `[host]`; `exec` and `files` must be empty (`manifest.ts`).
+- **How Ducter reads it:** `readSource` builds the URL from the declared read only, sends no
+  cookie and no key (`credentials: "omit"`), never follows a redirect (`redirect: "manual"`, so a
+  3xx is an error and a redirect can't carry it to another host), stops reading at 512 KB
+  (`SOURCE_BYTES_MAX`), projects the fields, and clips what the model sees to 24,000 characters
+  (`SOURCE_RESULT_MAX`). Ducter holds its own hourly cap (`SOURCE_HOURLY_CAP`, 600) under the
+  site's declared rate (HN: 10,000 an hour).
+- **How routines and the partner call it** (`source-broker.ts`, `withSources`): as a connection
+  whose source is `public`, id `public:<id>`, listed by `connection_search`, its reads in
+  `connection_guide`, every call a read logged as `connection_call`. A task needs no grant: a
+  public place holds nothing of the person's. `connection_stage`, Run covered and Never are
+  refused with **… only reads: a public source never writes** (the source can't send, post or
+  vote, by construction: there is no write path). A routine's `SITES_BRIEF` prefers the Hacker
+  News connection when it is listed.
+- **Its place:** Settings › 插件 / Plugins › **网站 / Sites**, rows like the importers' (D731): its
+  mark, its name, **只读公开的 {site}，不登录，不发东西。 / Reads public {site} only; never signs in or
+  posts.**, and **安装 / Install**. No consent sheet: the line is the whole consent, since it reads
+  nothing of the person's; the words it searches for do go to that host, and `docs/plugins.md`
+  says so. Installed: **已装 / Installed**, ⋯ with the host and **删掉 / Remove**. The ledger is the
+  one `plugins.json` (`pluginKind: "source"`, `dir: "builtin:<id>"`).
+- **Frames:** `source_plugins` (rows), `source_plugin_install` / `source_plugin_remove`, and
+  `source_plugin_answer`.
+
+#### Picks: the places worth the person's own visit (D-PENDING)
+
+A run whose brief asks it to find places for the person to show up in puts them in
+`report_to_main`'s `picks` (each: the link, what is asked there, why it fits, fit 3 to 1, points,
+replies, the post time, and an optional draft). Code, not the model, does the rest
+(`packages/protocol/src/picks.ts`, `normalizePicks`): the place from the link's host (Hacker News,
+X, Reddit, GitHub, else the host), one identity per thread (`pickKey`), drop the ones an earlier
+run of the same routine already picked (`seenPicks` reads that routine's past reports), rank by fit,
+then freshness, then heat (points plus twice the replies), and keep five, or what the brief asked
+for up to twelve. The partner says a sentence about the report and never lists them; the message
+carries `picks` and the clients draw them under its words: the question as the link, why it fits,
+the facts each their own element, and a draft behind **看草稿 / Draft** with one act, **拷贝草稿 /
+Copy draft**. Nothing in Ducter can post a draft: no tool takes one. For chat apps the message's
+text ends with the same picks in plain words (`picksPlain`), which the clients strip.
 
 ## 19. What the person must set up
 

@@ -5,7 +5,7 @@
 // look on the whole window for ten seconds before anything installs; anything that reads or runs
 // asks first on a sheet that says 它会 / 它不会. After an install the partner says one line in the
 // conversation (the home's, never a toast).
-import type { ImportAvailable, ImportAvailableLook, ImportSourceRow, ThemeRow, ThemeTokens } from "@ducter/protocol";
+import type { ImportAvailable, ImportAvailableLook, ImportSourceRow, SourcePluginRow, SourcePluginsServerFrame, ThemeRow, ThemeTokens } from "@ducter/protocol";
 import { PEBBLE_TOKENS } from "@ducter/protocol";
 import { words } from "@ducter/protocol/src/lang.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
@@ -435,6 +435,98 @@ function InstalledImporterRow({ r }: { r: ImportSourceRow }) {
   );
 }
 
+/** D-PENDING: the Sites shelf's own state: the rows as the home last said, and an install or a
+ *  removal in flight (per id) until the next rows show it. */
+export const SP: { rows?: SourcePluginRow[]; busy: Record<string, boolean>; err: Record<string, string> } = { busy: {}, err: {} };
+
+function onSourcePluginsFrame(f: SourcePluginsServerFrame) {
+  if (f.t === "source_plugins") {
+    SP.rows = f.rows;
+    for (const r of f.rows) if (SP.busy[r.id]) delete SP.busy[r.id];
+  } else {
+    delete SP.busy[f.id];
+    const k = `plugins.cant.${f.error ?? "failed"}`;
+    if (!f.ok) SP.err[f.id] = t("plugins.cant", A.L.t(k) !== k ? t(k) : t("plugins.cant.failed"));
+    else {
+      delete SP.err[f.id];
+      const name = SP.rows?.find((r) => r.id === f.id)?.name.en ?? f.id;
+      if (f.op === "install") say("plugins:sites", t("plugins.site.added", name));
+    }
+  }
+  A.changed();
+}
+A.onSourcePluginsFrame = onSourcePluginsFrame;
+
+/** D-PENDING: a public site's mark: its own colour and letter, drawn (a table by id; any other
+ *  site its first letter on the raised surface). */
+const SITE_MARKS: Record<string, { bg: string; ink: string; letter: string }> = { hackernews: { bg: "#FF6600", ink: "#FFFFFF", letter: "Y" } };
+export function SiteMark({ id, name }: { id: string; name: string }) {
+  const m = SITE_MARKS[id] ?? { bg: "var(--surface-raised)", ink: "var(--ink)", letter: name.slice(0, 1).toUpperCase() };
+  return (
+    <svg class="site-mark" width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+      <rect x="2" y="2" width="32" height="32" rx="9" fill={m.bg} />
+      <text x="18" y="24.5" text-anchor="middle" font-size="18" font-weight="700" fill={m.ink}>
+        {m.letter}
+      </text>
+    </svg>
+  );
+}
+
+/** D-PENDING: one public site on the Sites shelf: its mark, its name, the one line of what it may do,
+ *  and 安装 (no sheet: the line is the whole consent), or 已装 with 删掉 behind its ⋯. */
+function SiteRow({ r }: { r: SourcePluginRow }) {
+  const name = r.name.en;
+  const busy = !!SP.busy[r.id];
+  const err = SP.err[r.id];
+  let line = err ?? t("plugins.site.line", name);
+  let acts;
+  if (MK.removing === r.id) {
+    line = t("plugins.site.remove.ask", name);
+    acts = (
+      <RemoveAsk
+        about={name}
+        go={() => {
+          MK.removing = undefined;
+          SP.busy[r.id] = true;
+          A.send({ t: "source_plugin_remove", id: r.id });
+          say("plugins:sites", t("plugins.removed", name));
+          A.changed();
+        }}
+      />
+    );
+  } else if (r.installed)
+    acts = (
+      <span class="g-acts plug-row-acts">
+        <small class="plug-installed">{t("plugins.installed")}</small>
+        <CardMore id={r.id} name={name} url={r.host} />
+      </span>
+    );
+  else
+    acts = (
+      <span class="g-acts plug-row-acts">
+        <Btn
+          kind="secondary"
+          size="sm"
+          label={busy ? t("plugins.installing") : t("plugins.install")}
+          about={name}
+          busy={busy}
+          fill
+          onClick={() => {
+            SP.busy[r.id] = true;
+            delete SP.err[r.id];
+            A.send({ t: "source_plugin_install", id: r.id });
+            A.changed();
+          }}
+        />
+      </span>
+    );
+  return (
+    <GRow tile={<SiteMark id={r.id} name={name} />} title={name} line={line} tone={err ? "bad" : undefined} cls="plug-row">
+      {acts}
+    </GRow>
+  );
+}
+
 /** An importer a repository lists: whether its app is on this computer, and 装上, which opens the
  *  consent sheet first. The Mac's `availableImporterRow`. */
 function OfferedImporterRow({ a }: { a: ImportAvailable }) {
@@ -470,15 +562,11 @@ export function marketSay(): string {
   if (!off || off.state === "looking") return t("say.plugins.two", wearing, t("say.plugins.looking"));
   const looks = (im.looks ?? []).filter((l) => !l.problem).length;
   const imps = (im.available ?? []).filter((a) => !a.problem && a.detected).length;
+  const sites = (SP.rows ?? []).filter((r) => !r.installed).length;
   const n = (key: string, k: number) => (k === 1 ? t(`${key}.one`) : t(key, k));
-  const can =
-    looks && imps
-      ? t("say.plugins.can.two", n("plugins.n.looks", looks), n("plugins.n.importers", imps))
-      : looks
-        ? t("say.plugins.can.one", n("plugins.n.looks", looks))
-        : imps
-          ? t("say.plugins.can.one", n("plugins.n.importers", imps))
-          : t("say.plugins.can.none");
+  // Each kind that still has something to install, in the shelves' order (D-PENDING: and sites).
+  const parts = [looks && n("plugins.n.looks", looks), imps && n("plugins.n.importers", imps), sites && n("plugins.n.sites", sites)].filter((x): x is string => !!x);
+  const can = parts.length === 3 ? t("say.plugins.can.three", ...parts) : parts.length === 2 ? t("say.plugins.can.two", ...parts) : parts.length === 1 ? t("say.plugins.can.one", parts[0]) : t("say.plugins.can.none");
   return t("say.plugins.two", wearing, can);
 }
 
@@ -577,6 +665,18 @@ export function Market() {
             ))}
           </div>
           <Said k="plugins:importers" />
+        </section>
+      )}
+      {!!SP.rows?.length && (
+        <section class="set plug-shelf" aria-label={t("plugins.shelf.sites")} data-shelf="sites">
+          <h3>{t("plugins.shelf.sites")}</h3>
+          <p class="g-note">{t("plugins.shelf.sites.note")}</p>
+          <div class="set-card chat-app g-group plug-rows">
+            {SP.rows.map((r) => (
+              <SiteRow key={r.id} r={r} />
+            ))}
+          </div>
+          <Said k="plugins:sites" />
         </section>
       )}
       <p class="g-note market-coming">{t("plugins.coming.note")}</p>

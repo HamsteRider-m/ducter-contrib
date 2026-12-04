@@ -479,6 +479,11 @@ detail of the Keep; the partner's ready line (D507) becomes the card's **Nowledg
   one line a round".
 - **Something needs the person**: one ask in 待你处理 with its default (D394's one card per round for drafts).
 - **It can't keep time** (a computer asleep, out of allowance): D427/D429's health line and its one fix.
+- **Places worth the person's own visit** (D-PENDING; a routine that finds threads to join, papers to read,
+  mentions to answer): the run puts them in `report_to_main`'s `picks`; code drops the ones an earlier run of
+  the same routine already picked, ranks them (fit, then freshness, then heat) and keeps five unless the brief
+  asked for more; the partner's line is about the report and the picks stand under it (`connectors.md` §18.8,
+  "Picks"). Never what was read; a draft is copy only.
 
 ### How it ends
 

@@ -655,7 +655,10 @@ export type ConnectionCaller = { role: "partner" } | { role: "task"; taskId: str
 export interface ConnectionInfo {
   id: string;
   name: string;
-  source: "oomol" | "self" | "mcp" | "oo";
+  /** public (D-PENDING): an installed source plugin, a public place read with no account; every task may read it. */
+  source: "oomol" | "self" | "mcp" | "oo" | "public";
+  /** public: the one host it reads. */
+  host?: string;
   /** Source oo: the services in it, and each one's accounts (pass a name as `account`; the default is used without one). */
   services?: { service: string; accounts: { name: string; label: string; default: boolean }[] }[];
   /** For a task: whether it may read this one. */
