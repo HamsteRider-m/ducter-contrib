@@ -6807,6 +6807,7 @@ button.dev-name {
 .li-row .t small.working { color: var(--working-ink); }
 .li-row .t small.asleep { color: var(--dusk-ink); }
 .li-row .t small.away { color: var(--failed-ink); }
+.li-row .t small.needs { color: var(--needs-ink); }
 /* D213: an update is said in words in the highlight's ink, never a dot (D69). */
 .li-row .t small.update { color: var(--highlight-ink); font-weight: 700; }
 .li-row .chev { flex: none; display: inline-flex; color: var(--faint); }
@@ -17534,6 +17535,9 @@ svg .wave.w2.on {
 .lend-same { font-size: var(--sm); line-height: 1.5; color: var(--ink); }
 .lend-say { margin: 0; text-align: center; font-size: var(--md) !important; font-weight: 700; color: var(--ink) !important; }
 .lend-acts.center { justify-content: center; }
+/* research/264 finding 7: what a phone needs before a code, said as a step: a paragraph, not a headline. */
+.lend-say.lend-why { font-size: var(--sm) !important; font-weight: 500; line-height: 1.55; color: var(--ink-soft) !important; text-wrap: pretty; max-width: 34em; margin-inline: auto; }
+.lend-anywhere { width: 100%; text-align: left; }
 .pair-card { display: flex; align-items: center; gap: var(--s4); padding: var(--s4); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--base); }
 .pair-card .call-qr { flex: none; width: 144px; height: 144px; }
 .pair-words { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--s1); }
@@ -22757,6 +22761,13 @@ html[data-text-size="large"] .brand-mark > svg {
   font-weight: 600;
   line-height: 1.55;
   color: var(--needs-ink);
+}
+/* research/264 finding 9: Your devices with nothing to think: the need, and its door on the same left edge. */
+.pane-says .ps-blind {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
 }
 @media (max-width: 599px) {
   .set-brief {

@@ -244,6 +244,17 @@ function AgentInstead() {
   );
 }
 
+/**
+ * research/264 finding 5: the hello as it reads now. Its blind sentence ("I have nothing to think
+ * with yet…") stays in the Log as said; once the home can think (its first screen says so), the
+ * hello shows without it, and the partner's canThink line below marks the moment.
+ */
+export function helloText(text: string, fw: FirstWords | undefined): string {
+  const line = fw?.blindLine;
+  if (!line || !A.S.first || A.S.first.noBrain || !text.includes(line)) return text;
+  return text.replace(line, "").trimEnd();
+}
+
 /** D440: which way to a key the person is looking at (0: the best for where the home is). */
 let routeAt = 0;
 
@@ -281,6 +292,7 @@ export function KeyRoutes() {
           <Btn
             kind="text"
             size="sm"
+            flush // research/264 finding 12: wrapped under the link at 390, it keeps the card's left edge
             label={t("key.route.other", words(other.name, A.L.lang))}
             onClick={() => {
               routeAt = (routeAt + 1) % routes.length;

@@ -462,6 +462,9 @@ export function createWsHandler(deps: WsDeps) {
   const offBrainHold = deps.core.brainHold?.onChange(() => {
     const subs = [...sockets].filter((ws) => ws.data.settings);
     if (subs.length) pushSettings(subs);
+    // research/264 finding 5: an agent signed in (not only a pasted key) makes the home able to
+    // think: every app's first screen hears it, so the key card and the hello's blind line go.
+    if (!noBrain()) refreshFirstScreens();
   });
   // D449: a free key's count moved (or its day came back): the readout follows, at most every few seconds.
   let budgetPush: ReturnType<typeof setTimeout> | undefined;

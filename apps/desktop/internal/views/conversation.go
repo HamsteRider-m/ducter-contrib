@@ -805,12 +805,16 @@ func (a *App) entry(c *ui.Context, e *store.Entry) {
 				a.richWords(c, e, a.rp.next) // D303: its words with the blocks it drew
 			} else if strings.TrimSpace(e.AI.Text) != "" || (e.AI.Cal == nil && e.AI.App == nil && len(e.AI.Media) == 0) {
 				rt := a.rp.next // D254: Reply and Copy on a right click, as the user's bubbles have
+				words := e.AI.Text
+				if e.AI.First != nil {
+					words = a.helloText(words, e.AI.First) // research/264 finding 5
+				}
 				a.partnerBubble(c, a.takeJoin(), func() {
 					// The view shares its selection with this box (ShareSelection), whose
 					// menu is Ducter's: Reply, then Copy (the selection, or the message).
 					box := ui.Column(c).Selectable().CopyData(autospaceCopy).SelectionColor(t.Highlight).MinWidth(0)
-					a.replyMenu(c, box, rt, e.AI.Text)
-					box.Children(func() { markdown.View(c, mdSpace(e.AI.Text), &a.md) })
+					a.replyMenu(c, box, rt, words)
+					box.Children(func() { markdown.View(c, mdSpace(words), &a.md) })
 				})
 			}
 			a.readingLine(c, e.FirstSeq) // D305: Stop while it is read aloud

@@ -8,6 +8,7 @@ export interface Args {
   dataDir?: string;
   desktop: boolean; // false with --no-desktop
   json: boolean;
+  verbose?: boolean; // doctor --verbose: every agent Ducter can think with, not only the two a person starts with
   headless?: boolean; // a server: no desktop, never opens anything
   worker?: boolean; // service install --worker; pair --worker (hidden alias: a code fixed to a worker)
   host?: string; // interface to bind; only ever set on purpose
@@ -152,6 +153,9 @@ export function parseArgs(argv: string[]): ParseResult {
         continue;
       case "--json":
         args.json = true;
+        continue;
+      case "--verbose":
+        args.verbose = true; // doctor --verbose: the builder's detail too
         continue;
       case "--local":
         args.local = true;

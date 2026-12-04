@@ -171,7 +171,7 @@ touches the real `~/ducter`. `ducter uninstall --all` removes its `worktrees/`, 
 |---|---|
 | `ducter up` | Start Ducter (and the desktop app). Ctrl-C stops everything. Runs `doctor` on first start |
 | `ducter open` | Reopen the desktop app for a running Ducter |
-| `ducter doctor` | Check bun, git, Claude Code, Codex, Nowledge Mem, cua-driver, the port, and the data folder |
+| `ducter doctor` | Check bun, git, Claude Code, Codex, Nowledge Mem, cua-driver, the port, and the data folder; any one AI agent is enough. `--verbose` also names pi and DeepSeek Harness |
 | `ducter status` | Tasks and open decisions from the running Ducter, with finished work still waiting to be merged (`--json` for scripts). Hints repeat the `--port` / `--data-dir` given |
 | `ducter merge <part of a title>` | Merge one finished task's branch into its base branch, as the app's Merge does (its worktree is then removed, the branch kept) |
 | `ducter task "<words>" [--repo <dir>\|none] [--agent <name>] [--base <branch>]` | Open a task yourself (D128): your words go to it as they are, as its brief. `--repo` defaults to the current folder when it is a git repo (else one line says how to name one; `none` = no particular place); `--agent` pins who does it (`codex`, `claude-code/haiku`, `sonnet`: a harness, harness/model, or a model on the candidate list), else the top candidate; `--base` defaults to the repo's default branch. Prints `开始了：「…」· <repo> · <agent>（你选的）` and the next commands. Nothing appears in the conversation |

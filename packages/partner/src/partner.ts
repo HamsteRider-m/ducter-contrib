@@ -2839,7 +2839,28 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     }
   }
   // D435: the hold's time came (or it ended): what waited is answered now, in order.
+  /**
+   * research/264 finding 5: the first time anything on the home can think, the partner says so,
+   * once ever: only when its hello said nothing could think yet (`first.blindLine`) and no canThink
+   * line was said since. Before a kept message's answer, it says that answer comes first. In the
+   * person's language, else the hello's. The clients then show the hello without its blind line.
+   */
+  let canThinkDone = false;
+  const sayCanThink = () => {
+    if (canThinkDone || closed || !holdable() || blindNow()) return;
+    const hello = core.log.read({ stream: "channel", kinds: ["ai_msg"], fromSeq: 0, limit: 1 })[0];
+    const blindLine = (hello?.body as Bodies["ai_msg"] | undefined)?.first?.blindLine;
+    if (!hello || !blindLine) return void (canThinkDone = !!hello);
+    const later = core.log.read({ stream: "channel", kinds: ["ai_msg"], fromSeq: hello.seq + 1, limit: 5000 });
+    canThinkDone = true;
+    if (later.some((e) => (e.body as Bodies["ai_msg"]).canThink)) return;
+    const lang = userLang() ?? languageOfTexts([(hello.body as Bodies["ai_msg"]).text]) ?? NO_WORDS_YET;
+    const text = said(lang, deferred.some((e) => e.kind === "user_msg") ? "canThinkKept" : "canThink");
+    core.log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text, canThink: true } });
+    codeSaid.push(text);
+  };
   const offHold = core.brainHold?.onChange(() => {
+    sayCanThink();
     if (closed || !deferred.length || core.brainHold!.now()?.waits || blindNow()) return;
     queue.unshift(...deferred.splice(0));
     kick();

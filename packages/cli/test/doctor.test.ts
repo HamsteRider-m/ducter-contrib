@@ -181,7 +181,7 @@ describe("doctor", () => {
     const rows = text.split("\n").filter((l) => /^  [✓✗·] /.test(l));
     expect(rows.length).toBe(8);
     // Every detail starts at the same display column, even after 2-column CJK labels.
-    const cols = rows.map((l, i) => width(l.slice(0, l.indexOf(r.checks[i]!.detail))));
+    const cols = rows.map((l, i) => width(l.slice(0, l.indexOf(r.checks[i]!.detail.slice(0, 3)))));
     expect(new Set(cols).size).toBe(1);
   });
 
@@ -214,10 +214,41 @@ describe("doctor", () => {
   });
 
   test("the report names what to fix, then how many", async () => {
-    const text = formatReport(await runDoctor(fake({ tools: ["git"] }), en, opts), en);
+    const text = formatReport(await runDoctor(fake({ tools: [] }), en, opts), en);
     expect(text).toContain("fix: curl -fsSL https://claude.ai/install.sh | bash");
-    expect(text).toContain("Ducter needs at least one AI");
-    expect(text).toContain("One thing to fix");
+    expect(text).toContain("any one is enough");
+    expect(text).toContain("One thing to fix"); // git; the agent is not counted (up starts without one)
+  });
+
+  // research/264 finding 6: words for a person, not a developer tool.
+  test("no agent: any one is enough, neither is required or optional on its own, and up starts without one", async () => {
+    for (const [t, lang] of [[en, "en"], [zh, "zh"]] as const) {
+      const r = await runDoctor(fake({ tools: ["git"] }), t, opts);
+      const text = formatReport(r, t);
+      const row = (label: string) => text.split("\n").find((l) => l.includes(` ${label} `))!;
+      // The same quiet mark on both agents, and no "(optional)" on either.
+      expect(row("Claude Code").trimStart().startsWith("·")).toBe(true);
+      expect(row("Codex").trimStart().startsWith("·")).toBe(true);
+      expect(row("Codex")).not.toContain(t("doctor.optional").trim());
+      // The builder's names only behind --verbose.
+      expect(text).not.toContain("DeepSeek Harness");
+      expect(text).not.toMatch(/\bpi\b/);
+      expect(formatReport(r, t, undefined, { verbose: true })).toContain("DeepSeek Harness");
+      expect(text).toContain(t("doctor.agentStart"));
+      expect(text).not.toContain(t("doctor.needsFix.one"));
+      // One bracket pair, no doubled space before a full-width bracket.
+      expect(text).not.toMatch(/\) \(|）（|\s（/);
+      expect(text).toContain(lang === "en" ? "not installed (your partner starts without knowing you, optional)" : "未安装（伙伴先从零开始认识你，可选）");
+    }
+  });
+
+  test("with one agent ready, the others are quiet ways, never 'optional' or a fix to count", async () => {
+    const out = { "codex login status": { code: 0, stdout: "Logged in using ChatGPT" } };
+    const r = await runDoctor(fake({ tools: ["git", "codex"], out }), en, opts);
+    const text = formatReport(r, en);
+    expect(r.harnessReady).toBe(true);
+    expect(text.split("\n").find((l) => l.includes(" Claude Code "))).not.toContain("optional");
+    expect(text).not.toContain("any one is enough");
   });
 });
 

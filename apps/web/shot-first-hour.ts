@@ -122,8 +122,14 @@ async function step(name: string, hash: string, prep?: (p: Page, v: (typeof vari
       const file = `${name}-${lang}-${v.w}-${v.dark ? "dark" : "light"}.png`;
       await p.shot(join(OUT, file));
       // A tight crop of each fix this walk checks, where it is on screen (the door on the key card).
-      const box = await p.eval(`(() => { const e = document.querySelector(".key-agent"); if (!e) return null; const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight ? { x: Math.max(0, r.x - 16), y: Math.max(0, r.y - 16), width: r.width + 32, height: r.height + 32 } : null })()`);
-      if (box && !hash) await p.shot(join(OUT, `crop-${file}`), box as never); // only the conversation shows the card
+      // Tight crops of each fix this walk checks, where it is on screen (research/264 findings 5, 7, 9, 12).
+      for (const [sel, tag] of [[".key-agent", "agent"], [".key-route-acts", "routes"], [".partner.first .bubble", "hello"], [".pane-says", "says"], [".plist .li-row", "home-row"], [".lend-body", "pair"]] as const) {
+        const box = await p.eval(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.width > 0 ? { x: Math.max(0, r.x - 16), y: Math.max(0, r.y - 16), width: Math.min(r.width + 32, innerWidth), height: r.height + 32 } : null })()`);
+        if (box) await p.shot(join(OUT, `crop-${tag}-${file}`), box as never);
+      }
+      // The canThink line (the last partner bubble, once said).
+      const said = await p.eval(`(() => { const all = [...document.querySelectorAll(".partner .bubble")]; const e = all.find((b) => /${zh ? "能想事情了" : "I can think now"}/.test(b.innerText)); if (!e) return null; const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight ? { x: Math.max(0, r.x - 16), y: Math.max(0, r.y - 16), width: r.width + 32, height: r.height + 32 } : null })()`);
+      if (said) await p.shot(join(OUT, `crop-canthink-${file}`), said as never);
     } finally {
       await p.close();
     }
@@ -186,6 +192,8 @@ try {
   }
   await step("05-agent-ready", "#settings=devices");
   await step("05-agent-ready-conv", "", async (p) => void (await p.eval(`window.scrollBy(0, 10000)`)));
+  // research/264 finding 5: the hello once the home can think (its blind line gone), from the top.
+  await step("05-agent-ready-conv-top", "", async (p) => void (await scrollTop(p)));
 
   // 06: the first task.
   const taskAsk = zh ? "开个任务，把下载文件夹按类型整理一下" : "Make it a task: sort my Downloads folder by type";

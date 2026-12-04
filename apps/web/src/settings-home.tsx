@@ -222,12 +222,21 @@ export function PaneSays({ page }: { page: SettingsPage }) {
   // D801: on Accounts a source down is said once, on its own first row with 再试一次 (Overview's
   // need lands there); the head never says the fault a second time.
   const needs = page === "peers" || page === "accounts" ? [] : needsOf(page);
-  if (!say && !needs.length) return null;
+  // research/264 finding 9: Your devices with nothing to think: where I run is said with the one
+  // thing missing there, and the door to it (Settings › Partner's Add an AI agent).
+  const blind = page === "devices" && !!A.settings && noBrain();
+  if (!say && !needs.length && !blind) return null;
   return (
-    <div class={`pane-says${needs.length ? " needs" : ""}`}>
-      <Avatar size={36} state={needs.length ? "needsyou" : "idle"} />
+    <div class={`pane-says${needs.length || blind ? " needs" : ""}`}>
+      <Avatar size={36} state={needs.length || blind ? "needsyou" : "idle"} />
       <div class="ps-words">
         {say && <p class="ps-say">{keepClauses(say)}</p>}
+        {blind && (
+          <div class="ps-blind">
+            <p class="ps-need">{t("need.brain")}</p>
+            <Btn kind="text" size="sm" flush label={t("key.agent.go")} onClick={() => A.openSettings("partner")} />
+          </div>
+        )}
         {needs.map((n) => (
           // D697: a need on its own page is the sentence alone; the fix is the row below it
           // (Memory's plugin update), never a second button for one act.

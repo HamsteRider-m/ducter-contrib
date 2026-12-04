@@ -186,6 +186,9 @@ type AIMsg struct {
 	DayAfter *DayAfter `json:"dayAfter,omitempty"`
 	// Settled (D633): the one quiet summary of outside things that just ended.
 	Settled *SettledNote `json:"settled,omitempty"`
+	// CanThink (D-PENDING, research/264 finding 5): the partner's line the
+	// first time the home can think; said once, ever.
+	CanThink bool `json:"canThink,omitempty"`
 }
 
 // SettledNote is the counts behind one quiet summary (D633).

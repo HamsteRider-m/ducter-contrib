@@ -52,7 +52,7 @@ describe("parseArgs", () => {
   test("unknown commands and flags", () => {
     expect(err(["launch"])).toEqual({ key: "err.unknownCommand", vars: { cmd: "launch" } });
     expect(err(["up", "status"]).key).toBe("err.unknownCommand");
-    expect(err(["--verbose"])).toEqual({ key: "err.unknownFlag", vars: { flag: "--verbose" } });
+    expect(err(["--loud"])).toEqual({ key: "err.unknownFlag", vars: { flag: "--loud" } });
   });
 });
 

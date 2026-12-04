@@ -59,7 +59,7 @@ import { LearnedSheet, MemoryListLine, MemTalkOffer, RecallLine, RecallSheet } f
 import { ShadowSheet } from "./shadow-review.tsx";
 import { MicButton, ReadingLine, useReadback, voice, VoiceSettings, VoiceStrip } from "./voice.tsx";
 import { TalkPanel, talkIfAny, useTalkFeed } from "./talk.tsx";
-import { FirstAfter, firstOpening, KeyCard, keyJustAdded } from "./first-words.tsx";
+import { FirstAfter, firstOpening, helloText, KeyCard, keyJustAdded } from "./first-words.tsx";
 import { FIRST_RESULT_MS } from "./first-result.ts";
 import { CalFacts, calAsk, calHold, CalSettle, DayCard, TodayRow } from "./calendar.tsx";
 import { AddPictures, DropHint, MediaBlock, Tray, useDropPaste, Viewer } from "./media.tsx";
@@ -1920,7 +1920,7 @@ function EntryBody({ e, chipOwner, livingItems, join, prevUser, nextIsQuestion }
           </div>
         ) : (
           <div class="bubble">
-            <div class="md" dir="auto" ref={mermaidRef} dangerouslySetInnerHTML={{ __html: markdown(e.ai.text, t("reply.copy")) }} />
+            <div class="md" dir="auto" ref={mermaidRef} dangerouslySetInnerHTML={{ __html: markdown(e.ai.first ? helloText(e.ai.text, e.ai.first) : e.ai.text, t("reply.copy")) }} />
             <HoverReply k={rk} />
           </div>
         ))}

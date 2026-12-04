@@ -277,7 +277,9 @@ export function firstWords(i: FirstWordsInput): FirstWordsOut {
     const text = space(pairIn(w, i.lang));
     if (!starts.some((s) => s.draft === text)) starts.push({ id: `everyday:${starts.length}`, from: "everyday", words: text, draft: text });
   }
-  return { text: parts.join(t.join), first: { starts, ...(looked.length ? { looked, ...(i.computer ? { computer: i.computer } : {}) } : {}) } };
+  // research/264 finding 5: the blind sentence is kept apart, so once the home can think the clients
+  // show the hello without it (the Log keeps the words as said).
+  return { text: parts.join(t.join), first: { starts, ...(looked.length ? { looked, ...(i.computer ? { computer: i.computer } : {}) } : {}), ...(i.noBrain ? { blindLine: t.noBrain } : {}) } };
 }
 
 /**

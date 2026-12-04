@@ -90,3 +90,49 @@ test("the line in both languages names the two ways in, never an agent the perso
   expect(said("en", "blind")).toContain("API key");
   expect(said("en", "blind")).not.toMatch(/isn't working|out of credit/);
 });
+
+// research/264 finding 5: the first time the home can think, the partner says so, once, ever.
+const hello = (w: ReturnType<typeof world>, text: string, blindLine: string) =>
+  w.fc.core.log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: `${text} ${blindLine}`, first: { starts: [], blindLine } } });
+const blindEn = "One thing first: I have nothing to think with yet. Sign in to Claude Code or Codex, or paste an API key below, and I'm ready.";
+const canThinks = (w: ReturnType<typeof world>) => w.fc.events.filter((e) => e.kind === "ai_msg" && (e.body as Bodies["ai_msg"]).canThink);
+
+test("an agent signs in after a blind hello: one canThink line, in the hello's language, never again", async () => {
+  const w = world();
+  hello(w, "Good afternoon, I'm Ducter. Tell me anything you'd like done.", blindEn);
+  w.home[0] = { harness: "claude-code", installed: true, loggedIn: true };
+  w.hold.seen();
+  await settle(w.partner);
+  expect(canThinks(w).map((e) => (e.body as Bodies["ai_msg"]).text)).toEqual([said("en", "canThink")]);
+  expect(w.ran).toEqual([]); // a line by code: no turn for it
+  // Signed out and in again: never said twice.
+  w.home[0] = { harness: "claude-code", installed: true, loggedIn: false };
+  w.hold.seen();
+  w.home[0] = { harness: "claude-code", installed: true, loggedIn: true };
+  w.hold.seen();
+  await settle(w.partner);
+  expect(canThinks(w)).toHaveLength(1);
+});
+
+test("with a kept message, the canThink line says its answer comes first, then the answer", async () => {
+  const w = world();
+  hello(w, "下午好，我是 Ducter。", "不过我现在还没有能用来思考的 AI：登录 Claude Code 或 Codex，或者在下面贴一个 API 密钥，我就能开始。");
+  w.user("周末带爸妈去哪儿吃饭好？");
+  await settle(w.partner);
+  w.home[1] = { harness: "pi", installed: true, loggedIn: true };
+  w.hold.seen();
+  await settle(w.partner);
+  const out = partnerSaid(w.fc.events);
+  const at = out.indexOf(said("zh", "canThinkKept"));
+  expect(at).toBeGreaterThan(0);
+  expect(out[at + 1]).toContain("周末带爸妈去哪儿吃饭好？");
+});
+
+test("a hello that could already think never hears the canThink line", async () => {
+  const w = world();
+  w.fc.core.log.append({ stream: "channel", origin: "partner", kind: "ai_msg", body: { text: "Hi there, I'm Ducter.", first: { starts: [] } } });
+  w.home[0] = { harness: "claude-code", installed: true, loggedIn: true };
+  w.hold.seen();
+  await settle(w.partner);
+  expect(canThinks(w)).toHaveLength(0);
+});

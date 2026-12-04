@@ -109,6 +109,7 @@ func TestIslesPairingInScene(t *testing.T) {
 			h := openDevices(t, lang, true)
 			L := h.app.L
 			h.hub.Scene("phone")
+			h.hub.AnywhereStage("on") // a code is only shown with an address that a phone can open (research/264)
 			h.until("phone", func() bool { return h.app.S.Reach != nil && len(h.app.S.Reach.Clients) == 1 })
 			h.settle(300 * time.Millisecond)
 			// D358: 加一台设备 › 用它和 {name} 说话 puts the code's sign in the scene.

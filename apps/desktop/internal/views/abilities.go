@@ -399,6 +399,10 @@ func (a *App) listWord(dv *protocol.DeviceView) (string, ui.Color) {
 		return a.L.T("list.state.asleep"), t.Asleep.Ink
 	case dv.State == protocol.DeviceUnreachable:
 		return a.L.T("list.state.away"), t.Failed.Ink
+	case dv.Home && a.S.First != nil && a.S.First.NoBrain: // the home's own word, as the hello's
+		// research/264 finding 9: where I run, and that nothing there can think yet (the
+		// card beside it holds Add an AI agent and the key).
+		return a.L.T("list.state.home.blind"), t.NeedsYou.Ink
 	case dv.Home:
 		return a.L.T("list.state.home"), t.InkMuted
 	case dv.Kind == "phone":

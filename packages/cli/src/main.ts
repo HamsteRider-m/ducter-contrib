@@ -116,6 +116,7 @@ export function helpText(t: T): string {
     opt("--base <branch>", t("help.base")),
     opt("--timeout <s>", t("help.timeout")),
     opt("--json", t("help.json")),
+    opt("--verbose", t("help.verbose")),
     opt("--local", t("help.local")),
     opt("--home <address>", t("help.homeFlag")),
     opt("--remove", t("help.remove")),
@@ -292,7 +293,7 @@ async function cmdDoctor(ctx: Ctx): Promise<number> {
   report.checks.push(...cliChecks(ctx.t, { dataDir: ctx.dataDir, realExecPath: real, compiled: ctx.host.compiled, platform: process.platform, appInstalled: Boolean(appCli), ...(appCli ? { appCli } : {}) }));
   // D440: nothing to think with: the Mac's first run shows the fastest ways to a key from here.
   if (ctx.args.json) console.log(JSON.stringify(report.harnessReady ? report : { ...report, keyRoutes: keyRoutes({ tz: Intl.DateTimeFormat().resolvedOptions().timeZone, lang: detectLocale() }) }, null, 2));
-  else console.log(formatReport(report, ctx.t, ctx.style));
+  else console.log(formatReport(report, ctx.t, ctx.style, { verbose: !!ctx.args.verbose }));
   if (report.ok) writeFileSync(join(ctx.dataDir, DOCTOR_MARKER), new Date().toISOString());
   return report.ok ? 0 : 1;
 }
@@ -523,7 +524,8 @@ async function cmdUp(ctx: Ctx): Promise<number | "running"> {
     } else {
       // Only what blocks, each with its one fix.
       console.log(formatBlocked(report, t, style) + "\n");
-      const n = report.checks.filter((k) => k.required && k.status !== "ok").length;
+      // The lines shown: with no agent, the agents are one sentence, not a line to run.
+      const n = report.checks.filter((k) => k.required && k.status !== "ok" && !(!report.harnessReady && (k.id === "claude" || k.id === "codex"))).length;
       console.log(t(n === 1 ? "up.blocked" : "up.blocked.many"));
       return 1;
     }

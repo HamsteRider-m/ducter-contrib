@@ -431,23 +431,44 @@ export function width(s: string): number {
 }
 const pad = (s: string, w: number) => s + " ".repeat(Math.max(0, w - width(s)));
 
-export function formatReport(r: DoctorReport, t: T, style: Style = plainStyle, opts: { closing?: boolean } = {}): string {
+/** The rows that are an AI agent: any one of them ready is enough, so none is "required" or "optional" on its own. */
+const AGENT_ROWS = new Set<CheckId>(["claude", "codex", "pi", "dsh"]);
+const agentRow = (k: Check) => AGENT_ROWS.has(k.id);
+
+/**
+ * The "(optional)" tag after a detail, said once: a detail that already ends in brackets takes it
+ * inside them ("not installed (…, optional)"), and zh's full-width brackets sit flush, never after
+ * a space (research/264 finding 6).
+ */
+export function withOptional(detail: string, t: T): string {
+  const close = /[)）]$/.exec(detail)?.[0];
+  return close ? `${detail.slice(0, -1)}${t("doctor.optional.in")}${close}` : `${detail}${t("doctor.optional")}`;
+}
+
+export function formatReport(r: DoctorReport, t: T, style: Style = plainStyle, opts: { closing?: boolean; verbose?: boolean } = {}): string {
   const shown = r.checks.filter((k) => !k.quiet);
   const labelW = Math.max(...shown.map((k) => width(k.label))) + 2;
   const server = r.checks.some((k) => k.id === "service");
   const lines = [style.bold(t(server ? "doctor.title.server" : "doctor.title")), ""];
   for (const k of shown) {
-    const mark = k.status === "ok" ? style.ok("✓") : k.required ? style.bad("✗") : style.dim("·");
-    const tag = k.status !== "ok" && !k.required ? style.dim(` ${t("doctor.optional")}`) : "";
-    lines.push(`  ${mark} ${pad(k.label, labelW)}${k.detail}${tag}`);
+    // An agent that isn't ready is one way among several (the line under the table says one is
+    // enough): never a red mark of its own, never "(optional)" (research/264 finding 6).
+    const agent = agentRow(k) && k.status !== "ok";
+    const mark = k.status === "ok" ? style.ok("✓") : k.required && !agent ? style.bad("✗") : style.dim("·");
+    const detail = k.status !== "ok" && !k.required && !agent ? withOptional(k.detail, t) : k.detail;
+    lines.push(`  ${mark} ${pad(k.label, labelW)}${detail}`);
     if (k.fix) lines.push(`    ${" ".repeat(labelW)}${style.dim(t("doctor.fix"))}${k.fix}`);
   }
   lines.push("");
   if (!r.harnessReady) lines.push(t("check.harness.none"));
-  const missing = r.checks.filter((k) => k.required && k.status !== "ok").length;
+  // The builder's detail, only when asked: the other agents Ducter can think with.
+  if (!r.harnessReady && opts.verbose) lines.push(style.dim(t("check.harness.more")));
+  const missing = r.checks.filter((k) => k.required && k.status !== "ok" && !agentRow(k)).length;
   if (missing) lines.push(t(missing === 1 ? "doctor.needsFix.one" : "doctor.needsFix", { n: missing }));
+  // D823: `ducter up` starts with no agent; its window installs one or takes a key.
+  else if (!r.harnessReady) lines.push(t("doctor.agentStart"));
   else if (opts.closing !== false) lines.push(t("doctor.allGood"));
-  if (r.checks.some((k) => !k.required && k.status !== "ok")) lines.push(style.dim(t("doctor.optionalNote")));
+  if (r.checks.some((k) => !k.required && k.status !== "ok" && !agentRow(k))) lines.push(style.dim(t("doctor.optionalNote")));
   return lines.join("\n");
 }
 
@@ -471,15 +492,17 @@ export function formatSummary(r: DoctorReport, t: T, style: Style = plainStyle):
  * Optional things fold into one line; the caller adds the closing step.
  */
 export function formatBlocked(r: DoctorReport, t: T, style: Style = plainStyle): string {
-  const blocking = r.checks.filter((k) => k.required && k.status !== "ok");
-  const labelW = Math.max(...blocking.map((k) => width(k.label))) + 2;
+  // With no agent, the agents are one line (any one is enough, and the window adds one), never a
+  // row each with an installer's command line.
+  const blocking = r.checks.filter((k) => k.required && k.status !== "ok" && !(agentRow(k) && !r.harnessReady));
+  const labelW = Math.max(0, ...blocking.map((k) => width(k.label))) + 2;
   const lines: string[] = [];
   for (const k of blocking) {
     lines.push(`  ${style.bad("✗")} ${pad(k.label, labelW)}${k.detail}`);
     if (k.fix) lines.push(`    ${" ".repeat(labelW)}${style.dim(t("doctor.fix"))}${style.bold(k.fix)}`);
   }
-  if (!r.harnessReady) lines.push("", `  ${t("check.harness.none")}`);
-  const optional = r.checks.filter((k) => !k.required && k.status !== "ok" && k.id !== "port");
+  if (!r.harnessReady) lines.push(...(lines.length ? [""] : []), `  ${t("check.harness.none")}`);
+  const optional = r.checks.filter((k) => !k.required && k.status !== "ok" && k.id !== "port" && !agentRow(k));
   if (optional.length) lines.push("", style.dim(`  ${t("up.optionalLater", { n: optional.length, names: optional.map((k) => k.label).join(t("summary.sep")) })}`));
   return lines.join("\n");
 }

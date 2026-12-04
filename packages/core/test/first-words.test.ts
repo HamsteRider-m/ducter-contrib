@@ -75,6 +75,10 @@ test("nothing found, and nothing to think with yet: a warm hello, everyday thing
   expect(out.first.looked).toBeUndefined();
   expect(out.first.starts.length).toBe(3);
   expect(out.text).toContain("贴一个 API 密钥");
+  // research/264 finding 5: the blind sentence is kept apart, exactly as it stands in the text.
+  expect(out.first.blindLine).toBeTruthy();
+  expect(out.text.endsWith(out.first.blindLine!)).toBe(true);
+  expect(firstWords({ name: "Ducter", lang: "en", now: NOW, projects: [], everyday: [] }).first.blindLine).toBeUndefined();
   expect(greet("en", "D", new Date("2026-11-17T19:00:00Z"), "Asia/Shanghai")).toBe("Up late? I'm D.");
   expect(whenSaid("zh", ago(24 * 3).toISOString(), NOW, "Asia/Shanghai")).toBe("3 天前");
 });

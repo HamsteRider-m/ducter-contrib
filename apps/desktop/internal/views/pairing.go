@@ -64,7 +64,11 @@ func (a *App) pairSign(c *ui.Context, v view, spot *isle, all []isle, sw, sh flo
 	}
 	sign.Children(func() {
 		ui.Row(c).Gap(t.S2).AlignItems(ui.Center).Children(func() {
-			uiText(c, a.L.T("pair.code")).FontSize(t.XS).FontWeight(800).TextColor(t.InkMuted).Grow(1).MinWidth(0)
+			head := a.L.T("pair.code")
+			if pc != nil && pc.Address == "" {
+				head = a.L.T("pair.title") // no code to show yet: what the sign is for
+			}
+			uiText(c, head).FontSize(t.XS).FontWeight(800).TextColor(t.InkMuted).Grow(1).MinWidth(0)
 			if a.button(c, a.L.T("pair.close"), btnText, t.ControlSM, t.Surface) {
 				d.pair.open, d.pair.known = false, nil
 			}
@@ -85,6 +89,12 @@ func (a *App) pairSign(c *ui.Context, v view, spot *isle, all []isle, sw, sh flo
 		if left > 0 {
 			c.After(min(left, time.Minute))
 		}
+		// research/264 finding 7: with no address nothing can use the code, so
+		// the sign shows the step to an address instead, never a code that waits.
+		if pc.Address == "" {
+			a.pairNoAddress(c)
+			return
+		}
 		ui.Row(c).Gap(t.S3).AlignItems(ui.Center).Children(func() {
 			if len(pc.QR) > 0 {
 				qrBox(c, pc.QR, 88, t.Ink, t.Surface)
@@ -97,14 +107,10 @@ func (a *App) pairSign(c *ui.Context, v view, spot *isle, all []isle, sw, sh flo
 		})
 		// One code, two ways to use it (D83): a phone or an app window
 		// opens the address; another computer runs one command.
-		if pc.Address != "" {
-			uiText(c, pc.Address).Font(t.Mono).FontSize(t.XS).TextColor(t.InkSoft).Selectable().MaxLines(2)
-			uiText(c, a.L.T("pair.scan")).FontSize(t.XS).LineHeight(1.5).TextColor(t.InkSoft)
-			uiText(c, a.L.T("pair.computer", a.S.PersonaName)).FontSize(t.XS).LineHeight(1.5).TextColor(t.InkSoft)
-			a.commandBoxSized(c, workerCommand(pc.Address, pc.Code), t.XS)
-		} else {
-			a.pairNoAddress(c)
-		}
+		uiText(c, pc.Address).Font(t.Mono).FontSize(t.XS).TextColor(t.InkSoft).Selectable().MaxLines(2)
+		uiText(c, a.L.T("pair.scan")).FontSize(t.XS).LineHeight(1.5).TextColor(t.InkSoft)
+		uiText(c, a.L.T("pair.computer", a.S.PersonaName)).FontSize(t.XS).LineHeight(1.5).TextColor(t.InkSoft)
+		a.commandBoxSized(c, workerCommand(pc.Address, pc.Code), t.XS)
 		uiText(c, a.L.T("pair.waiting")).FontSize(t.SM).FontWeight(800).TextColor(t.Ink)
 	})
 	if h := sign.Bounds().H; h > 0 && h != d.signH {
@@ -194,13 +200,13 @@ func (a *App) pairNoAddress(c *ui.Context) {
 	case any != nil && (any.State == "setup" || any.State == "starting"):
 		uiText(c, a.L.T("phone.anywhere.steps")).FontSize(t.XS).LineHeight(1.5).TextColor(t.InkSoft)
 	default:
-		uiText(c, a.L.T("pair.noaddress")).FontSize(t.XS).LineHeight(1.5).TextColor(t.InkSoft)
+		uiText(c, a.L.T("pair.noaddress", a.lendHomeName())).FontSize(t.SM).LineHeight(1.5).TextColor(t.Ink)
 		if home := a.homeDevice(); home != nil && home.State == protocol.DeviceAwake {
 			if any != nil && any.State == "off" {
-				if a.button(c, a.L.T("anywhere.turnOnLong"), btnSecondary, t.ControlSM, t.Surface) {
+				if a.button(c, a.L.T("anywhere.turnOnLong"), btnPrimary, t.ControlMD, t.Surface) {
 					a.send(protocol.AbilityReq{T: "ability", Device: home.ID, Ability: protocol.AbilityRemote, On: true})
 				}
-			} else if a.button(c, a.L.T("anywhere.setup"), btnSecondary, t.ControlSM, t.Surface) {
+			} else if a.button(c, a.L.T("anywhere.setup"), btnPrimary, t.ControlMD, t.Surface) {
 				a.beginAnywhere()
 			}
 		}

@@ -225,7 +225,7 @@ func TestAbilitiesReachFromAnywhere(t *testing.T) {
 			h.click(L.T("chip.remote.again"))
 			h.until("code", func() bool { return h.app.S.PairCode != nil && h.app.S.PairCode.Address != "" })
 			h.settle(200 * time.Millisecond)
-			if !hasText(h.tt, "K7QM-4XPA") || hasText(h.tt, L.T("pair.noaddress")) {
+			if !hasText(h.tt, "K7QM-4XPA") || hasText(h.tt, L.T("pair.noaddress", h.app.lendHomeName())) {
 				t.Fatalf("pair sheet: %q", h.tt.Texts())
 			}
 			h.shotAs("anywhere-" + string(lang) + "-pair")

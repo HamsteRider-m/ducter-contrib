@@ -7,7 +7,7 @@ import { shownDeviceName } from "./format.ts";
 
 export type Client = Reach["clients"][number];
 type Words = { t(key: string, ...args: unknown[]): string };
-export type Tone = "" | "working" | "asleep" | "away";
+export type Tone = "" | "working" | "asleep" | "away" | "needs";
 
 /**
  * The status under a device's name: the role, or what it is doing, as one line. Asleep or out of
@@ -27,11 +27,13 @@ export function statusLine(L: Words, dv: DeviceView, o: { persona: string; home:
 }
 
 /** The list's one word of state: the status line shortened to its first idea. */
-export function listWord(L: Words, dv: DeviceView, o: { persona: string; running: number }): { text: string; tone: Tone } {
+export function listWord(L: Words, dv: DeviceView, o: { persona: string; running: number; blind?: boolean }): { text: string; tone: Tone } {
   const ph = dv.update?.phase;
   if (ph === "downloading" || ph === "verifying" || ph === "waiting" || ph === "restarting") return { text: L.t("list.state.updating"), tone: "" };
   if (dv.state === "asleep") return { text: L.t("list.state.asleep"), tone: "asleep" };
   if (dv.state === "unreachable") return { text: L.t("list.state.away"), tone: "away" };
+  // research/264 finding 9: where I run, and that nothing there can think yet.
+  if (dv.home && o.blind) return { text: L.t("list.state.home.blind"), tone: "needs" };
   if (dv.home) return { text: L.t("list.state.home"), tone: "" };
   if (dv.kind === "phone") return { text: L.t("list.state.now"), tone: "" };
   if (o.running > 0) return { text: o.running === 1 ? L.t("list.state.tasks.one") : L.t("list.state.tasks", o.running), tone: "working" };

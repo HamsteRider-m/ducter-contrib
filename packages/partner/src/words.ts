@@ -35,6 +35,9 @@ const W = {
     heldFreeDay: "{provider}的免费额度今天用完了，这会儿先用{to}答你，{at}换回来。",
     // D440: a message while nothing on the home can think yet: kept, answered first once there is something.
     blind: "这句我先记下了。我还没有能用来想事情的 AI：贴一个 API 密钥，或者登录 Claude Code、Codex，有了我就先回你这句。",
+    // research/264 finding 5: the first time the home can think, said once, ever; with a kept message, before its answer.
+    canThink: "好了，我现在能想事情了。有什么想做的，跟我说一句就行；大一点的活，我交给任务去做。",
+    canThinkKept: "好了，我现在能想事情了。先回你刚才说的。",
     // D376: the first time the partner looks in the person's own sessions, said once.
     ownLook: "我看了 {computer} 上你在 {agents} 里的对话记录：只看名字、文件夹、时间和你说的头一句，不看代码和文件。",
     // D377: the person's own records on a computer for tasks wait for their yes on its card.
@@ -79,6 +82,8 @@ const W = {
     waitFreeMinute: "{provider}'s free allowance is full for this minute. I'll answer at {at}.",
     heldFreeDay: "{provider}'s free allowance is used up for today, so {to} is answering you for now. Back at {at}.",
     blind: "I've kept this. I have nothing to think with yet: paste an API key, or sign in to Claude Code or Codex, and answering you is the first thing I do.",
+    canThink: "There we go: I can think now. Tell me anything you'd like done; bigger work goes to a task.",
+    canThinkKept: "There we go: I can think now. Your message first.",
     ownLook: "I looked at your {agents} conversations on {computer}: only their names, folders, times and your first words, no code or files.",
     ownAsk: "You used {agents} on {computer} lately, and I haven't read its records yet. Open {computer} in Your devices and tap Read what they keep, and I'll look.",
     yourAgent: "your {agent}",
