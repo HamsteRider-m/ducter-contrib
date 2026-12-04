@@ -150,6 +150,8 @@ func (a *App) recalledUnder(c *ui.Context, seq int64) {
 				a.recall.open, a.recall.asking, a.recall.fixRecall, a.recall.pastOpen = r.Seq, false, 0, false
 			}
 		}
+		// D-PENDING: the one offer waits under this line (under the card when it is open).
+		defer a.memTalkOffer(c, r)
 		if !open {
 			return
 		}

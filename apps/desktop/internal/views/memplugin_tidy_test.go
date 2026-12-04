@@ -86,7 +86,7 @@ func TestMemPluginTidyRememberedRow(t *testing.T) {
 		L := i18n.New(lang)
 		// 看看 opens the task that tried; 再试一次 asks in place and starts one new task.
 		app, _ := tidyApp(t, lang, tidyLast())
-		tt := ui.NewTesterWith(app.View, 1280, 2200, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
+		tt := ui.NewTesterWith(app.View, 1280, 2600, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
 		tidyFrames(tt)
 		where := app.deviceNameIn(app.S.Device("local"))
 		for _, s := range []string{
@@ -108,7 +108,7 @@ func TestMemPluginTidyRememberedRow(t *testing.T) {
 		}
 
 		app2, sent2 := tidyApp(t, lang, tidyLast())
-		tt2 := ui.NewTesterWith(app2.View, 1280, 2200, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
+		tt2 := ui.NewTesterWith(app2.View, 1280, 2600, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
 		tidyFrames(tt2)
 		if err := tt2.Click(spoken(L, L.T("memp.last.retry"), spoken(L, "Codex", where, "Nowledge Mem"))); err != nil {
 			t.Fatalf("%s 再试一次: %v", lang, err)

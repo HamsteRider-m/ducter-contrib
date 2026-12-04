@@ -4596,3 +4596,11 @@ its scripts never. Each later stage of the RFC waits on its trigger; none change
 - **Safari's user activation.** On the web in Safari, the open after the page's message may fall outside the click and be blocked as a popup. Trigger: a report that a link in a page does nothing in Safari; then open it from a tap on a small bar instead.
 - **Same-host navigation.** The client's `frame-src` allows the home's own origin and ports, so a page can navigate its own frame to a GET on the home (it can't read the answer; writes need the same origin). Trigger: any GET on the home that changes state; then narrow `frame-src` to `/media/` or serve pages from a separate origin.
 - **Load what's outside, per file.** A page that needs a CDN library shows without it. Trigger: people ask to see such pages whole; then a per-file **加载外部内容** behind the line, not a setting.
+
+## The conversation in Nowledge Mem (D-PENDING)
+
+- **The author's principle call.** Built off by default pending research/258 item 5: whether it stays opt-in, becomes on by default for people with Mem, or goes. Trigger: the author's review.
+- **A live check against a real Mem.** With a scratch identity and Space, never the author's: `t import` with the flags as built, then `t search` from Claude Code finds it; read the real answer's shape (the thread id field is a guess: `thread_id`, `id`, else ours) and whether `--idempotency-key` makes a second import a no-op. Trigger: before the switch is offered to anyone.
+- **Mem's own thread distillation.** Mem may distill the imported thread into memories, which the partner would then recall as its own words from another tool; `compactThreads` skips source `ducter`, memories with `source_app = ducter` may need the same. Trigger: the live check.
+- **也把之前的放进去 / Add the earlier ones too.** No backfill now; an action under the switch that sends the digests closed before it was on. Trigger: the first person who asks.
+- **找设置 / Find a setting.** The switch is not in either client's find index yet (`memtalk.row` is in the web test's NOT_SETTINGS); a find lands on the group's heading **Nowledge Mem**. Trigger: the author's principle call keeps the switch.

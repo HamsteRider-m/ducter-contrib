@@ -2442,6 +2442,12 @@ type Settings struct {
 	// MemFiles (D566): 做好的文件也存进 Nowledge Mem, a finished task's
 	// reports and documents kept in Mem by themselves (off by default).
 	MemFiles bool `json:"memFiles,omitempty"`
+	// MemTalk (D-PENDING): 让你别的 AI 也能找到我们聊过的, each closed part's
+	// summary kept in the person's Mem (off by default).
+	MemTalk bool `json:"memTalk,omitempty"`
+	// MemTalkOffer (D-PENDING): the 想起了 line (its seq) memTalk's one offer
+	// waits under; 0 when none waits.
+	MemTalkOffer int64 `json:"memTalkOffer,omitempty"`
 	// Met are the first-time lines already met on any device (D451); nil
 	// from a home too old to keep them (then none is ever shown).
 	Met []string `json:"met"`
@@ -2503,7 +2509,9 @@ type SettingsPatch struct {
 	ProactiveBudget *int64 `json:"proactiveBudget,omitempty"`
 	Peers           *Peers `json:"peers,omitempty"`
 	LimitHandoff    *bool  `json:"limitHandoff,omitempty"`
-	MemFiles        *bool  `json:"memFiles,omitempty"` // D566
+	MemFiles        *bool  `json:"memFiles,omitempty"`       // D566
+	MemTalk         *bool  `json:"memTalk,omitempty"`        // D-PENDING
+	MemTalkDecline  bool   `json:"memTalkDecline,omitempty"` // D-PENDING: 不用了 on the one offer
 	// Met adds first-time lines met here (D451); never removes.
 	Met []string `json:"met,omitempty"`
 	// ChromeSites (D505 rev.) keeps only these sites (移除 / Remove); never adds.

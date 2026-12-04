@@ -37,6 +37,55 @@ export function RecallLine({ seq }: { seq: number }) {
   );
 }
 
+/** D-PENDING: the 想起了 line the offer was just answered with 打开 under (this device only, until reload). */
+let memTalkJustOn: number | undefined;
+
+/**
+ * D-PENDING: memTalk's one offer, a quiet line under the first 想起了 from another AI tool: what it
+ * would do, 打开 / Turn on and 不用了 / No thanks. Never a dialog; after a no it never comes back
+ * (the home keeps the answer). After 打开 it says where to turn it off, once, here.
+ */
+export function MemTalkOffer({ seq }: { seq: number }) {
+  const r = A.recalledUnder(seq);
+  const s = A.settings;
+  if (!r || !s) return null;
+  if (s.memTalk && memTalkJustOn === r.seq)
+    return (
+      <p class="memtalk-offer done" role="status">
+        <span class="memtalk-offer-words">{t("memtalk.offer.done")}</span>
+      </p>
+    );
+  if (s.memTalk || s.memTalkOffer !== r.seq) return null;
+  return (
+    <div class="memtalk-offer" data-seq={r.seq}>
+      <span class="memtalk-offer-words">{t("memtalk.offer")}</span>
+      <span class="memtalk-offer-acts">
+        <Btn
+          kind="text"
+          size="sm"
+          label={t("memtalk.offer.go")}
+          about={t("memtalk.row")}
+          onClick={() => {
+            memTalkJustOn = r.seq;
+            A.setSettings({ memTalk: true });
+          }}
+        />
+        <Btn
+          kind="text"
+          size="sm"
+          label={t("memtalk.offer.no")}
+          about={t("memtalk.row")}
+          onClick={() => {
+            A.setSettings({ memTalkDecline: true });
+            if (A.settings) delete A.settings.memTalkOffer;
+            A.changed();
+          }}
+        />
+      </span>
+    </div>
+  );
+}
+
 /**
  * D689: under an answer to "what do you remember about me?", one quiet line opens Settings ›
  * 记忆 / Memory: the whole list, where each one can be fixed or forgotten.

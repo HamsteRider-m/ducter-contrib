@@ -289,7 +289,12 @@ changes.
   win. It also writes distilled memories, the person's computer rules while Mem is on (D538), the files
   Ducter made that the person keeps there (D566: Artifacts in a 「Ducter」 folder, by a tap, their
   word or the Settings default; `memory.md` "Files in Nowledge Mem"), and,
-  if the user opts in, finished window transcripts. It never mirrors the channel and never creates Spaces without opt-in.
+  if the user opts in, finished window transcripts. It never mirrors the channel (no transcript of
+  the conversation, ever) and never creates Spaces without opt-in. Amended by D-PENDING: when the
+  person turns on **让你别的 AI 也能找到我们聊过的 / Let your other AI tools find what we talk about**
+  (Settings › 记忆, off by default), each closed part's frozen digest (D123) goes as one thread under
+  the persona, from then on: a summary they chose, not a mirror. A part with someone else's words in
+  it, or anything key-shaped, stays here (`memory.md` "The conversation in Nowledge Mem").
 - **Provenance on every Mem write.** It records *who*, *through what*, and *from where*:
   - who: the persona's AI Identity (`agent_id`), set wherever Mem accepts it;
   - through what: `source_app = ducter`;

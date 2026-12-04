@@ -1103,3 +1103,46 @@ a report is a document to find and read, not a fact to recall. `packages/core/sr
   Its words (D572); the Settings row says the last one the default couldn't keep, once.
 - **Provenance.** Mem's artifacts carry no AI Identity or source app: the `ducter` label and the
   comment naming the task say where it came from (research/231 §1).
+
+## The conversation in Nowledge Mem (D-PENDING, built 2026-12-04; off by default)
+
+The partner is the one AI whose words never reached the person's one memory: in a terminal Claude
+Code, "the release plan I talked through with Ducter" found nothing. With the person's switch on,
+each closed part of the conversation goes to their Mem as a thread their other tools find with
+Mem's own thread search. **Off by default, pending the author's principle call (research/258 item 5).**
+`packages/partner/src/spine/to-mem.ts`.
+
+- **What goes.** The part's frozen digest (D123), rendered as one summary: its topics with their
+  keys, what was decided and why, what changed, the person's own anchors (the short verbatim quotes
+  the digest already keeps), what was still open, and one provenance line (persona, part id, Log
+  range). Never the chat's lines, never the task snapshot (task plumbing). Title: `{name}: {first topic}`.
+- **How.** `nmem t import --title= --id= -s ducter --idempotency-key= --messages=<json>` with the
+  persona's `--agent-id` and `--space` (flags VERIFIED from nmem 0.10.128's help; its answer shape is
+  a guess, owed to a live check). The thread id is `ducter-{persona}-{part}-{hash}` (persona, part,
+  range and start time), so a second home's S0001 is another thread.
+- **When.** After each spine run (a turn's end, the 15-minute timer, a restart), at most four parts
+  a run. Only parts that close after the switch was turned on (the Log head kept with it): **no
+  backfill**. An earlier part was said under the old promise; carrying it over needs its own act
+  (todo: 也把之前的放进去 / Add the earlier ones too, on the first ask).
+- **Never.** Memory off or the switch off: nothing is read or written. A part where any of the
+  person's lines carries someone else's words (a chat app's thread, a forwarded message, something
+  shared in from another app) stays here whole: the digest was written over every line and is frozen,
+  so it can't be cut down to the person's side afterwards, and a second summary of the same lines
+  would break principle 3. A one-to-one chat with the partner in Telegram, Slack, WeChat or iMessage
+  is the person's own conversation and goes like the app's. A summary with anything key-shaped (the
+  strict detector memory_add refuses with) stays here.
+- **Once.** Every part is settled once in the spine store (`spine_mem`: `sent:<thread id>`,
+  `others`, `secret`, `refused`). Mem out of reach or signed out: nothing is settled and the next run
+  tries the same thread id again.
+- **The partner's own recall skips them** (`compactThreads` drops source `ducter`): its own
+  conversation is the Log, never "something Claude Code kept".
+- **The switch.** Settings › 记忆, in the Nowledge Mem group after the files' rows (`settings.md`).
+  Off stops new writes; what is in Mem stays there, and the partner's word says how to remove it.
+- **The offer, once.** The first time a 想起了 line shows something another AI tool kept (`by:
+  "tool"`, a memory or a past conversation), the home pins the offer to that line (`offerMemTalk`,
+  Settings `memTalkOffer`): one quiet line under it, **反过来也行：让你别的 AI 也能找到我们聊过的。只存摘要，不存聊天记录。
+  / It works the other way too: let your other AI tools find what we talk about. Only summaries go,
+  never the chat itself.**, with **打开 / Turn on** and **不用了 / No thanks**. Never a dialog. 打开
+  turns the switch on and says **打开了。在 设置 › 记忆 里随时能关。/ Turned on. Turn it off any time in
+  Settings › Memory.** on that device; 不用了 (`memTalkDecline`) or any change of the switch in Settings
+  settles it for good. Memory off: no offer is placed.

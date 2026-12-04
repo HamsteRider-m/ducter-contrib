@@ -371,6 +371,11 @@ computer.
   differently. No answer is fine too: after a while Nowledge Mem leaves them as they are. Other
   suggestions, like ways of working worth keeping as a skill, stay in Nowledge Mem. When nothing is
   waiting, the row isn't there.
+- **Let your other AI tools find what we talk about** (off unless you turn it on): after each part of
+  your conversation, its summary goes to your Nowledge Mem, so your other AI tools can find it; the
+  chat itself never does, and a part with someone else's words or anything like a key stays in
+  Ducter. Only parts from after you turn it on go. Off, nothing more goes; what is already there
+  stays in Nowledge Mem until you delete the conversations from Ducter there.
 - **What all your AI tools follow** lists the rules in Nowledge Mem that every AI tool connected to it
   reads at each new conversation, your partner included. **Turn off** asks first.
 - **Your other AI tools share this memory** says which tools, like Claude Code, Codex or Cursor,

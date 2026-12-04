@@ -94,6 +94,10 @@ export interface SpineStore {
   attempts(limit?: number): SpineAttempt[];
   /** Automatic recall offered to the model (model-visible means logged). */
   recalled(r: { query: string; hits: number[]; admitted: boolean; turnSeq?: number }): void;
+  /** D-PENDING: the segments already settled for the person's Mem, by digest id: "sent:<thread id>" or why it stays here. */
+  memSettled?(): Map<string, string>;
+  /** D-PENDING: one segment settled for Mem. The first outcome for an id stands (idempotent by id). */
+  memSettle?(id: string, outcome: string): void;
 }
 
 export interface TaskRegistry {
@@ -768,6 +772,10 @@ export interface SettingsApi {
   setBridgeTrouble?(t: { code: string } | undefined): void;
   /** D204: keeps the Ducter folder the person chose for a computer (the move itself is already done there). */
   setFolder?(device: string, path: string): void;
+  /** D-PENDING: the Log seq memTalk was turned on at, or undefined when it is off: only parts that close after it go to Mem (no backfill). */
+  memTalkFrom?(): number | undefined;
+  /** D-PENDING: an answer leaned on another AI tool's memory (its 想起了 line's seq): memTalk's one offer goes under it, if it never went anywhere. */
+  offerMemTalk?(seq: number): void;
 }
 
 // ---------- workers (main ↔ worker over the worker's outbound /worker socket) ----------

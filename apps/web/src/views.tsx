@@ -55,7 +55,7 @@ import { CallDecision, CallRow, PhoneCard, PhoneOffer } from "./phone.tsx";
 import { BACKSTORY_STEP_MAX, backstoryWords, callEnded, taskShortName, cutAtWord, fill, needsBackstory, stepText, subjectNameOf } from "@ducter/protocol";
 import { FindsNote } from "./finds.tsx";
 import { LaterAway, LaterBack, LaterButton, LaterTimes } from "./later.tsx";
-import { LearnedSheet, MemoryListLine, RecallLine, RecallSheet } from "./recall.tsx";
+import { LearnedSheet, MemoryListLine, MemTalkOffer, RecallLine, RecallSheet } from "./recall.tsx";
 import { ShadowSheet } from "./shadow-review.tsx";
 import { MicButton, ReadingLine, useReadback, voice, VoiceSettings, VoiceStrip } from "./voice.tsx";
 import { TalkPanel, talkIfAny, useTalkFeed } from "./talk.tsx";
@@ -1198,6 +1198,7 @@ function JobRow({ e, chipOwner, noted, join, rk, ans }: { e: Entry; chipOwner: M
         </div>
       ))}
       {j.ack && <RecallLine seq={e.firstSeq} />}
+      {j.ack && <MemTalkOffer seq={e.firstSeq} />}
       {j.ack && <MemoryListLine seq={e.firstSeq} />}
       {j.ack && <SetLines e={e} />}
       {st && !(task && title(task)) && <div class={`status-line${st.state === "failed" ? " failed" : ""}`}>{st.text}</div>}
@@ -1935,6 +1936,7 @@ function EntryBody({ e, chipOwner, livingItems, join, prevUser, nextIsQuestion }
         {e.ai.shelf && <ShelfCard />}
         {e.ai.first && <FirstAfter fw={e.ai.first} />}
         <RecallLine seq={e.firstSeq} />
+        <MemTalkOffer seq={e.firstSeq} />
         <MemoryListLine seq={e.firstSeq} />
         <ReadingLine seq={e.firstSeq} />
         <SetLines e={e} />

@@ -1,6 +1,6 @@
 // Test fakes: an in-memory core and a scripted HarnessPort / Runner.
 import type { EventKind, LogEvent, Place, TaskCard } from "../../protocol/src/index.ts";
-import { aboutHits, type MemoryAdd, type MemoryClient, type ThreadHit } from "../src/memory.ts";
+import { aboutHits, type MemoryAdd, type MemoryClient, type MemThread, type ThreadHit } from "../src/memory.ts";
 import { createHandoffs } from "../../core/src/handoffs.ts";
 import type {
   AppendInput,
@@ -236,6 +236,7 @@ export function fakeMemory(seed: { id?: string; title: string; content: string; 
   const added: MemoryAdd[] = [];
   const abouts: number[] = [];
   const archived: string[] = [];
+  const savedThreads: MemThread[] = [];
   // D304: every seeded memory has Mem's id and source (the person's words to Ducter by default).
   let all = seed.map((m, i) => ({ ...m, id: m.id ?? `mem-seed-${i + 1}`, source: m.source ?? "ducter" }));
   const memory: MemoryClient = {
@@ -268,6 +269,12 @@ export function fakeMemory(seed: { id?: string; title: string; content: string; 
       archived.push(id);
       return true;
     },
+    // D-PENDING: a closed part's summary saved as a thread.
+    async saveThread(t) {
+      if (opts.down) return downResult(opts.down);
+      savedThreads.push(t); // every call kept, so a test sees a second write of the same part
+      return { ok: true, id: t.id };
+    },
     async add(m) {
       if (opts.down) return downResult(opts.down);
       added.push(m);
@@ -278,5 +285,5 @@ export function fakeMemory(seed: { id?: string; title: string; content: string; 
       return { ok: true, id: `mem-${added.length}`, ...(old ? { replaced: { id: old.id, title: old.title } } : {}) };
     },
   };
-  return { memory, searches, added, threadSearches, abouts, archived };
+  return { memory, searches, added, threadSearches, abouts, archived, savedThreads };
 }

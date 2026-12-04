@@ -176,6 +176,17 @@ memories itself; it can suggest something worth keeping, and your partner decide
 browser get none of it, so a web page can't ask for it. Turn off **Remember things** and tasks get
 no memory: the plugin is switched off inside them too.
 
+**Your conversation, for your other AI tools.** Off unless you turn it on. With **Let your other AI
+tools find what we talk about** on (**Settings › Memory**), each time a part of your conversation
+with your partner is done, a summary of it goes to your Nowledge Mem, marked as from Ducter, so
+Claude Code or Codex can find "the release plan I talked about with Ducter". The chat itself never
+goes, only the summary, and only parts from after you turned it on. A part with someone else's words
+in it (a group chat, a forwarded message, something shared from another app) stays in Ducter, and so
+does one with anything that looks like a key or password. Your partner offers it once, in one quiet
+line under the first thing it remembered from another AI tool; **No thanks** and it never asks again.
+Turn it off and nothing more goes; what is already there stays in Nowledge Mem until you delete the
+conversations from Ducter there.
+
 **Files you keep there.** With Nowledge Mem connected, a file your partner or a task made shows
 **Save to Nowledge Mem** under it (and in the file's own view). One tap keeps it in a folder named
 **Ducter** in your Nowledge Mem, in your own account: in your own space there that only you read.

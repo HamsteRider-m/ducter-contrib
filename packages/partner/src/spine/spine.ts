@@ -286,14 +286,18 @@ export function createSpine(o: SpineOptions): Spine {
 }
 
 /** An in-memory spine store (tests and the eval); the real one lives in the Log's database. */
-export function memorySpineStore(): SpineStore & { records: SpineRecord[]; tries: SpineAttempt[]; recalls: unknown[] } {
+export function memorySpineStore(): SpineStore & { records: SpineRecord[]; tries: SpineAttempt[]; recalls: unknown[]; settled: Map<string, string> } {
   const records: SpineRecord[] = [];
   const tries: SpineAttempt[] = [];
   const recalls: unknown[] = [];
+  const settled = new Map<string, string>();
   return {
     records,
     tries,
     recalls,
+    settled,
+    memSettled: () => new Map(settled),
+    memSettle: (id, outcome) => void (settled.has(id) || settled.set(id, outcome)),
     list: () => [...records].sort((a, b) => a.fromSeq - b.fromSeq || a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id)).map((r) => structuredClone(r)),
     freeze(r) {
       if (records.some((x) => x.id === r.id)) throw new Error(`digest ${r.id} is already frozen`);

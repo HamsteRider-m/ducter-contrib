@@ -74,7 +74,7 @@ import { HELPER_DAILY, HELPER_TAKE_MS, LOCAL_MSG, isHelperWork, type Helper } fr
 import { helperQuestions } from "../../protocol/src/handoff.ts";
 import { paneName } from "../../protocol/src/settings-panes.ts";
 import { claimText, fixedOutcome, followCandidates, followGroup, followLine, foldOut, taskWaits, inQuiet, langOfRequest, lostLine, mayHaveGone, namesForUser, overAsks, peerAnswer, pingLine, recipientKey, whoForModel, whoForUser, PING_LATE_MS, PING_SAID_MS, AFTER_SEND_MS, CHECK_EVERY_MS, DAY_MS, FOLLOW_ACTIVE_MS, LIVE_CHECK_MS, LIVE_MS, WAIT_RETRY_MS, WATCH_BACKOFF_MAX_MS, WATCH_BACKOFF_MS, WATCH_TRIES, WAIT_S, WAITING_EVERY_MS, STUCK_EVERY_MS, PEER_ASKS_OPEN, PEER_NOT_YET_MS, SENDER_DAILY, TRUST_AFTER, TRUST_WINDOW_MS, TRUSTED_DAILY, type OutKind, type OutOp, type OutState } from "./bridge-out.ts";
-import { createNmemClient, noMemory, THREAD_LINES_MAX, THREADS_MAX, type MemoryClient, type MemoryHit, type MemWhy, type Replaced, type ThreadHit, type ThreadOpts } from "./memory.ts";
+import { createNmemClient, noMemory, THREAD_LINES_MAX, THREADS_MAX, type MemoryClient, type MemoryHit, type MemThread, type MemWhy, type Replaced, type ThreadHit, type ThreadOpts } from "./memory.ts";
 import { withOutbox } from "./outbox.ts";
 import { AI_TOOLS, memSource } from "../../protocol/src/mem-source.ts";
 import { buildSystemPrompt } from "./persona.ts";
@@ -110,6 +110,7 @@ import type { CutOptions } from "./spine/segment.ts";
 import { estTokens } from "./spine/digest.ts";
 import { createStatusGate, type StatusBlock, type StatusPass } from "./status-blocks.ts";
 import { createSpine, type Spine } from "./spine/spine.ts";
+import { createToMem, type ToMem } from "./spine/to-mem.ts";
 import { earlierUserWords, fillTrimmed, YOUR_WORDS_CAP } from "./your-words.ts";
 import { createKnown, KNOWN_WAIT_MS, renderKnown, type KnownItem } from "./known.ts";
 import { createHarnessWriter, type DigestWriter } from "./spine/writer.ts";
@@ -182,6 +183,8 @@ export interface PartnerHandle extends Partner {
   readonly stats: { turns: number; freshStarts: number; resumes: number; recuts?: number; contextTokens?: number; harnessCompactions?: number; sessionId?: string; bridgeOwedByCode?: number; bridgeRecovered?: number; bridgeFollowed?: number };
   /** The long-conversation memory, when on (tests and diagnostics). */
   readonly spine: Spine | null;
+  /** D-PENDING: the closed parts going to the person's Mem when they turned it on (tests and diagnostics). */
+  readonly toMem: ToMem | null;
   /**
    * One bounded Bridge check: recover outgoing operations with an unknown outcome, read the
    * inbox, then say any follow-through that is due. Returns how many messages it logged.
@@ -917,6 +920,8 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     ...(memoryOn.about ? { about: () => (core.settings && !core.settings.get().memory ? Promise.resolve({ ok: false as const, reason: "not_configured" as const, message: "Memory is off for this partner." }) : memoryOn.about!()) } : {}),
     // D652: the person said a recall was wrong; Mem hears it when its nmem has the verb.
     ...(memoryOn.feedback ? { feedback: (id: string, note?: string) => (core.settings && !core.settings.get().memory ? Promise.resolve(false) : memoryOn.feedback!(id, note)) } : {}),
+    // D-PENDING: the conversation's summaries, only while memory is on (the sweep also checks its own switch).
+    ...(memoryOn.saveThread ? { saveThread: (th: MemThread) => (core.settings && !core.settings.get().memory ? Promise.resolve({ ok: false as const, reason: "not_configured" as const, message: "Memory is off for this partner.", why: "off" as const }) : memoryOn.saveThread!(th)) } : {}),
   };
   // D487: what their memory holds about them, read in the background and given to each fresh session.
   const known = createKnown({ ...(memory.about ? { about: memory.about } : {}), on: () => memoryOn !== noMemory && !(core.settings && !core.settings.get().memory), now });
@@ -1304,6 +1309,21 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
           onError,
         })
       : null;
+  // D-PENDING: after each spine run, the closed parts go to the person's Mem when they turned it on
+  // (memory on and the switch on, parts that closed after it). Off: nothing is read or written.
+  const toMem: ToMem | null =
+    spine && spineStore
+      ? createToMem({
+          log: core.log,
+          store: spineStore,
+          memory: () => memory,
+          from: () => (core.settings && core.settings.get().memory ? core.settings.memTalkFrom?.() : undefined),
+          persona: () => ({ id: core.persona.id, name: core.persona.name }),
+          onError,
+        })
+      : null;
+  /** Close and digest what is due, then settle what goes to Mem; never awaited by a turn. */
+  const pokeSpine = () => (spine ? spine.poke().then(() => toMem?.sweep()) : Promise.resolve());
   const recallOn = opts.autoRecall ?? process.env.DUCTER_AUTO_RECALL === "1";
   // D135: a small window (200K by default, standard-window models), re-cut at 120K, the
   // harness's own compactor capped at the window, so the re-cut always comes first (research/11
@@ -1328,7 +1348,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
   let statusNow: (StatusPass & { time: number }) | undefined;
   let knownRefs = new Map<string, KnownItem>();
   const spineEvery = opts.spine ? (opts.spine.pokeMs ?? 15 * 60_000) : 15 * 60_000;
-  const spineTimer = spine && spineEvery > 0 ? setInterval(() => void spine.poke(), spineEvery) : null;
+  const spineTimer = spine && spineEvery > 0 ? setInterval(() => void pokeSpine(), spineEvery) : null;
   (spineTimer as { unref?: () => void } | null)?.unref?.();
 
   // ---------- channel output ----------
@@ -1465,7 +1485,9 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       // card shows which part of that conversation it was; secrets out, blank ones dropped, two at most.
       const lines = threadLinesForCard(th);
       const body: Bodies["memory_recalled"] = { memoryId: th.id, title: th.title, by: "tool", from: tool, thread: true, aboutSeq, ...(th.date ? { date: th.date } : {}), ...(t.replyTo !== undefined ? { replyTo: t.replyTo } : {}), ...(lines.length ? { lines } : {}) };
-      core.log.append({ stream: "channel", origin: "partner", kind: "memory_recalled", body });
+      const re = core.log.append({ stream: "channel", origin: "partner", kind: "memory_recalled", body });
+      // D-PENDING: the first answer that leaned on another AI tool carries memTalk's one offer under its line.
+      core.settings?.offerMemTalk?.(re.seq);
       return;
     }
     const hit = t.recalled?.get(mark) ?? knownRefs.get(mark);
@@ -1475,7 +1497,8 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
     // preference stays under 你喜欢的做法), exactly like the Settings row's kind.
     const kind = hit.kind && ["preference", "decision", "fact", "other"].includes(hit.kind) ? (hit.kind as Bodies["memory_recalled"]["kind"]) : undefined;
     const body: Bodies["memory_recalled"] = { memoryId: hit.id, title: hit.title, ...memSource(hit.source), aboutSeq, ...(kind ? { kind } : {}), ...(hit.date ? { date: hit.date } : {}), ...(t.replyTo !== undefined ? { replyTo: t.replyTo } : {}) };
-    core.log.append({ stream: "channel", origin: "partner", kind: "memory_recalled", body });
+    const re = core.log.append({ stream: "channel", origin: "partner", kind: "memory_recalled", body });
+    if (body.by === "tool") core.settings?.offerMemTalk?.(re.seq);
   };
   /**
    * D689: the one quiet line under an answer to "what do you remember about me?", opening
@@ -2724,7 +2747,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
       stats.contextTokens = contextTokens;
       saveState();
       // Close and digest what is due, in the background (never awaited by a turn).
-      void spine?.poke();
+      void pokeSpine();
     }
   }
 
@@ -7276,6 +7299,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
   const api: PartnerHandle = {
     stats,
     spine,
+    toMem,
     checkBridge,
     onTrigger(e: LogEvent) {
       if (closed) return;
@@ -7407,7 +7431,7 @@ export function createPartner(core: CoreApi, runner: Runner, opts: PartnerOption
   }
 
   // A digest a restart cut off, or a part that closed while Ducter was down, is written now.
-  if (spine) void Promise.resolve(opts.ready).catch(() => {}).then(() => spine.poke());
+  if (spine) void Promise.resolve(opts.ready).catch(() => {}).then(() => pokeSpine());
 
   // Re-queue triggers that no finished turn covered (cut off by a restart, or arrived while down).
   if (persist && handledSeq !== undefined) {

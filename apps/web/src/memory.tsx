@@ -666,6 +666,7 @@ function MemLink({ b }: { b: BridgeView | undefined }) {
             ) : null}
           </GRow>
           <MemFilesRow />
+          <MemTalkRow />
           {/* D459: one story with Agent messaging: the same Mem is how the person's other agents reach it. */}
           {peersPageShown() && (
             <GRow cls="act-under" title={t("mem.peers.row")}>
@@ -708,6 +709,24 @@ function MemFilesRow() {
       </GRow>
       <Said k="memfiles" />
       <MemFilesPlaceRow />
+    </>
+  );
+}
+
+/**
+ * D-PENDING: 让你别的 AI 也能找到我们聊过的 / Let your other AI tools find what we talk about (off by
+ * default): each closed part's summary goes to the person's Mem, from now on. Its line says what goes
+ * and what stays; the partner's word after a change says what happens to what is already there.
+ */
+export function MemTalkRow() {
+  const s = A.settings!;
+  const on = !!s.memTalk;
+  return (
+    <>
+      <GRow cls="mem-talk" title={t("memtalk.row")} line={t("memtalk.row.line")}>
+        <Switch label={t("memtalk.row")} on={on} onChange={(v) => (A.setSettings({ memTalk: v }), say("memtalk", t(v ? "said.memtalk.on" : "said.memtalk.off")))} />
+      </GRow>
+      <Said k="memtalk" />
     </>
   );
 }

@@ -374,6 +374,8 @@ type App struct {
 	forgotten map[int64]bool
 	// recall is the 想起了 line's card and 这周记下的 (D304, recall.go).
 	recall recallState
+	// memTalkJustOn (D-PENDING) is the 想起了 line the offer was answered with 打开 under, here.
+	memTalkJustOn int64
 	// shadow is the week's review of what it noticed and didn't say (D674, shadow.go).
 	shadow shadowState
 	// thinkingSince is when this app sent the message it waits on (the
