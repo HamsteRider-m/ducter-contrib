@@ -18,7 +18,7 @@ type FirstWords struct {
 	// Look (D327): the home's answer to the person's look tap, not the
 	// first words themselves (no clay face over it).
 	Look bool `json:"look,omitempty"`
-	// BlindLine (D-PENDING, research/264 finding 5): the sentence that said
+	// BlindLine (D824, research/264 finding 5): the sentence that said
 	// nothing could think yet, as said. Once the home can think, the hello
 	// shows without it.
 	BlindLine string `json:"blindLine,omitempty"`

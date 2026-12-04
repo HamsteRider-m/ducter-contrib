@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.165 - 2026-12-04
+
+<!-- whats-new
+zh: 装好 AI agent 那一刻，伙伴会告诉你它能想事情了
+en: Your partner says so the moment it can think
+-->
+
+**Your first hour**
+- When your first AI agent is ready, the hello drops its "nothing to think with yet" and your partner says once that it can think now.
+- `ducter doctor` says any one agent is enough, Claude Code or Codex on your own plan or an API key; the rest is under `--verbose`.
+- Pairing a phone on a new computer says what the phone needs and offers Set it up for me.
+- Your devices says when this computer has no AI agent yet, with Add an AI agent.
+- The Mac's first run speaks to someone with no AI plan yet.
+
 ## 0.1.164 - 2026-12-04
 
 <!-- whats-new
